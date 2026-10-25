@@ -115,7 +115,7 @@ import vadl.types.BoolType;
 import vadl.types.BuiltInTable;
 import vadl.types.DataType;
 import vadl.types.GroupType;
-import vadl.types.MicroArchitectureType;
+import vadl.types.miaTypes.MicroArchitectureType;
 import vadl.types.OperationType;
 import vadl.types.SIntType;
 import vadl.types.StructType;
