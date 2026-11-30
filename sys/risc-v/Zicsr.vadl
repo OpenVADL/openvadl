@@ -5,10 +5,10 @@ import rv3264im::{RV3264Base, RV3264I, RV3264M} with ("ArchSize=Arch64")
 instruction set architecture RV64IMZicsr extending RV3264I, RV3264M = {
 
   // name = instruction id, funct3 opcode, offset = 4 for immediate else 0, csrStat = behavior
-  model CsrBaseInstr (name : Id, funct3 : Bin, offset : Int, csrIdx : Val, csrName : Str, csrStat : Stat) : IsaDefs = {
+  model CsrBaseInstr (name : Id, funct3 : Bin, offset : Int, rs1immAsm : Ex, csrIdx : Val, csrName : Str, csrStat : Stat) : IsaDefs = {
     instruction $name : Itype = $csrStat
     encoding $name = { opcode = 0b111'0011, funct3 = $funct3 + $offset, imm = $csrIdx }
-    assembly $name = (mnemonic, ' ', register(rd), ',', $csrName, ',', register(rs1))
+    assembly $name = (mnemonic, ' ', register(rd), ',', $csrName, ',', $rs1immAsm)
   }
 
   /*
@@ -20,33 +20,33 @@ instruction set architecture RV64IMZicsr extending RV3264I, RV3264M = {
    */
 
   // extend = "" or "I", offset = 0 or 4, rs1imm = X(rs1) or rs1 as Regs
-  model CsrRWRSRCInstrs (extend : Str, offset : Int, rs1imm : Ex, regExpr : Ex, csrIdx : Val, name : Str, len : Ex) : IsaDefs = {
-    $CsrBaseInstr (AsId(CSRRW, $extend, $name) ; 0b001 ; $offset ; $csrIdx ; $name ; // atomic CSR Read / Write
+  model CsrRWRSRCInstrs (extend : Str, offset : Int, rs1imm : Ex, rs1immAsm : Ex, regExpr : Ex, csrIdx : Val, name : Str, len : Ex) : IsaDefs = {
+    $CsrBaseInstr (AsId(CSRRW, $extend, $name) ; 0b001 ; $offset ; $rs1immAsm ; $csrIdx ; $name ; // atomic CSR Read / Write
             let rs1imm = $rs1imm in {
               if rd != 0 then
                 X(rd) := $regExpr as Regs
-                $regExpr := rs1imm as Bits<$len>
+              $regExpr := rs1imm as Bits<$len>
             }
       )
-    $CsrBaseInstr (AsId(CSRRS, $extend, $name) ; 0b010 ; $offset ; $csrIdx ; $name ; // atomic CSR Read and Set bits
+    $CsrBaseInstr (AsId(CSRRS, $extend, $name) ; 0b010 ; $offset ; $rs1immAsm ; $csrIdx ; $name ; // atomic CSR Read and Set bits
             let csr_csridx = $regExpr in {
               if rs1 != 0 then
                 $regExpr := csr_csridx | $rs1imm as Bits<$len>
-                X(rd) := csr_csridx as Regs
+              X(rd) := csr_csridx as Regs
             }
       )
-    $CsrBaseInstr (AsId(CSRRC, $extend, $name) ; 0b011 ; $offset ; $csrIdx ; $name ; // atomic CSR Read and Clear bits
+    $CsrBaseInstr (AsId(CSRRC, $extend, $name) ; 0b011 ; $offset ; $rs1immAsm ; $csrIdx ; $name ; // atomic CSR Read and Clear bits
             let csr_csridx = $regExpr in {
               if rs1 != 0 then
                 $regExpr := csr_csridx & ~($rs1imm as Bits<$len>)
-                X(rd) := csr_csridx as Regs
+              X(rd) := csr_csridx as Regs
             }
       )
   }
 
   model DefineCsrReg (csrIdx : Val, regExpr : Ex, name : Str, len : Ex) : IsaDefs = {
-    $CsrRWRSRCInstrs (  "" ; 0 ; X(rs1)      ; $regExpr ; $csrIdx ; $name ; $len )    // CSR register instructions
-    $CsrRWRSRCInstrs ( "I" ; 4 ; rs1 as Regs ; $regExpr ; $csrIdx ; $name ; $len )    // CSR immediate instructions
+    $CsrRWRSRCInstrs (  "" ; 0 ; X(rs1)      ; register(rs1) ; $regExpr ; $csrIdx ; $name ; $len )    // CSR register instructions
+    $CsrRWRSRCInstrs ( "I" ; 4 ; rs1 as Regs ; decimal (rs1) ; $regExpr ; $csrIdx ; $name ; $len )    // CSR immediate instructions
   }
 
   // --- mstatus
