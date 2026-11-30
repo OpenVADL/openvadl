@@ -32,6 +32,7 @@ import java.time.Duration;
 import java.util.HashSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.testcontainers.DockerClientFactory;
 import vadl.DockerBuildKitDaemon;
 
 /**
@@ -92,6 +93,15 @@ public class DockerRiscvImageProvider {
     var imageKey = "tc_spike_riscv_" + imageName;
     var image = images.contains(imageKey);
     if (!image) {
+
+      if (Boolean.parseBoolean(System.getenv("VADL_REUSE_TEST_IMAGES"))) {
+        var response = DockerClientFactory.instance().client().listImagesCmd()
+            .withImageNameFilter(imageKey)
+            .withLabelFilter("key=VADL_TEST_CONTAINER").exec();
+        if (!response.isEmpty()) {
+          return imageKey;
+        }
+      }
 
       var daemon = DockerBuildKitDaemon.getRunningInstance();
       var port = daemon.getMappedPort(DockerBuildKitDaemon.BUILDKIT_DAEMON_PORT);
