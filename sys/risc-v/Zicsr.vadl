@@ -46,7 +46,7 @@ instruction set architecture RV64IMZicsr extending RV3264I, RV3264M = {
 
   model DefineCsrReg (csrIdx : Val, regExpr : Ex, name : Str, len : Ex) : IsaDefs = {
     $CsrRWRSRCInstrs (  "" ; 0 ; X(rs1)      ; register(rs1) ; $regExpr ; $csrIdx ; $name ; $len )    // CSR register instructions
-    $CsrRWRSRCInstrs ( "I" ; 4 ; rs1 as Regs ; decimal (rs1) ; $regExpr ; $csrIdx ; $name ; $len )    // CSR immediate instructions
+    $CsrRWRSRCInstrs ( "I" ; 4 ; rs1 as Regs ; udec    (rs1) ; $regExpr ; $csrIdx ; $name ; $len )    // CSR immediate instructions
   }
 
   // --- mstatus
