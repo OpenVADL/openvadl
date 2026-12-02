@@ -209,7 +209,7 @@ instruction set architecture RV64IZicsr extending RV3264Base = {
   }
 
   $CsrInstr (  "" ; 0 ; X(rs1)      ; register(rs1) )    // CSR register instructions
-  $CsrInstr ( "I" ; 4 ; rs1 as Regs ; decimal (rs1) )    // CSR immediate instructions
+  $CsrInstr ( "I" ; 4 ; rs1 as Regs ; udec    (rs1) )    // CSR immediate instructions
 }
 
 instruction set architecture RV64IMZicsr extending RV64IZicsr, RV3264M = { }
