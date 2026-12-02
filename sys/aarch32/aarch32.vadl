@@ -456,6 +456,61 @@ instruction set architecture AArch32v6 = {
     , rm       [3..0]                 // 2nd source register
     }
 
+
+  model SSatAdds () : Ex = { VADL::ssatadds(R(rm), Rrn)}
+  model SSatSubs () : Ex = { VADL::ssatsubs(R(rm), Rrn)}
+  model SatX     (oph: Id, opl: Id) : Ex = {(VADL::$oph(R(rm)(31..16), R(rn)(15..0)), VADL::$opl(R(rm)(15..0), R(rn)(31..16)))}
+  model Sat16    (op: Id) : Ex = {(VADL::$op(R(rm)(31..16), R(rn)(31..16)), VADL::$op(R(rm)(15.. 0), R(rn)(15.. 0)))}
+  model Sat8     (op: Id) : Ex = {(VADL::$op(R(rm)(31..24), R(rn)(31..24)), VADL::$op(R(rm)(23..16), R(rn)(23..16)),
+                                   VADL::$op(R(rm)(15.. 8), R(rn)(15.. 8)), VADL::$op(R(rm)( 7.. 0), R(rn)( 7.. 0)))}
+  model SSatASX  () : Ex = {$SatX(ssatadd; ssatsub)}
+  model SSatSAX  () : Ex = {$SatX(ssatsub; ssatadd)}
+  model USatASX  () : Ex = {$SatX(usatadd; usatsub)}
+  model USatSAX  () : Ex = {$SatX(usatsub; usatadd)}
+  model SSatAdd16() : Ex = {$Sat16(ssatadd)}
+  model SSatSub16() : Ex = {$Sat16(ssatsub)}
+  model USatAdd16() : Ex = {$Sat16(usatadd)}
+  model USatSub16() : Ex = {$Sat16(usatsub)}
+  model SSatAdd8 () : Ex = {$Sat8 (ssatadd)}
+  model SSatSub8 () : Ex = {$Sat8 (ssatsub)}
+  model USatAdd8 () : Ex = {$Sat8 (usatadd)}
+  model USatSub8 () : Ex = {$Sat8 (usatsub)}
+
+  model SaturatedFlagInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : rd = 15 || rm = 15 || rn = 15]
+    instruction AsId ($i.id, $c.condStr) : ArithVectorFormat =
+      if ($c.condEx) then
+        let Rrn = R(rn) in
+        let result, flags = $i.funct() in {
+          R(rd) := result
+          APSR_Q := flags.overflow
+        }
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b000, op12 = $i.opcode, ones = 0b0000}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+    }
+
+  model SaturatedDoubleInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : rd = 15 || rm = 15 || rn = 15]
+    instruction AsId ($i.id, $c.condStr) : ArithVectorFormat =
+      if ($c.condEx) then
+        let Rrn, flagd = VADL::ssatadds(R(rn), R(rn)) in
+        let result, flags = $i.funct() in {
+          R(rd) := result
+          APSR_Q := flags.overflow || flagd.overflow
+        }
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b000, op12 = $i.opcode, ones = 0b0000}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+    }
+
+  model SaturatedInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : rd = 15 || rm = 15 || rn = 15]
+    instruction AsId ($i.id, $c.condStr) : ArithVectorFormat =
+      if ($c.condEx) then
+        R(rd) :=  $i.funct()
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b011, op12 = $i.opcode, ones = 0b1111}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+    }
+
   model Select  () : Ex = {(if APSR.GE(3) = 0 then R(rm)(31..24) else  R(rm)(31..24),
                             if APSR.GE(2) = 0 then R(rm)(23..16) else  R(rm)(23..16),
                             if APSR.GE(1) = 0 then R(rm)(15.. 8) else  R(rm)(15.. 8),
@@ -1236,123 +1291,140 @@ instruction set architecture AArch32v6 = {
 
 // base instructions ***********************************************************
 
-  $CondInstr4Flags      (ArithmeticSftInstr   ; (ADD     ; "add"     ; AddS    ; 0b000'0100 ))
-  $CondInstr4Flags      (ArithmeticSftInstr   ; (ADC     ; "adc"     ; AddC    ; 0b000'0101 ))
-  $CondInstr4Flags      (ArithmeticSftInstr   ; (SUB     ; "sub"     ; SubSC   ; 0b000'0010 ))
-  $CondInstr4Flags      (ArithmeticSftInstr   ; (SBC     ; "sbc"     ; SubC    ; 0b000'0110 ))
-  $CondInstr4Flags      (ArithmeticSftInstr   ; (RSB     ; "rsb"     ; SubR    ; 0b000'0011 ))
-  $CondInstr4Flags      (ArithmeticSftInstr   ; (RSC     ; "rsc"     ; SubRC   ; 0b000'0111 ))
-  $CondInstr3FlagsExCar (ArithSftCarryInstr   ; (AND     ; "and"     ; AndS    ; 0b000'0000 ))
-  $CondInstr3FlagsExCar (ArithSftCarryInstr   ; (ORR     ; "orr"     ; OrS     ; 0b000'1100 ))
-  $CondInstr3FlagsExCar (ArithSftCarryInstr   ; (EOR     ; "eor"     ; XOrS    ; 0b000'0001 ))
-  $CondInstr3FlagsExCar (ArithSftCarryInstr   ; (BIC     ; "bic"     ; AndNot  ; 0b000'1110 ))
-  $CondInstr3FlagsExCar (ArithMovSftInstr     ; (MOV     ; "mov"     ; Ident   ; 0b000'1101 ))
-  $CondInstr3FlagsExCar (ArithMovSftInstr     ; (MOVN    ; "movn"    ; Negate  ; 0b000'1111 ))
+  $CondInstr4Flags      (ArithmeticSftInstr   ; (ADD     ; "add"     ; AddS      ; 0b000'0100 ))
+  $CondInstr4Flags      (ArithmeticSftInstr   ; (ADC     ; "adc"     ; AddC      ; 0b000'0101 ))
+  $CondInstr4Flags      (ArithmeticSftInstr   ; (SUB     ; "sub"     ; SubSC     ; 0b000'0010 ))
+  $CondInstr4Flags      (ArithmeticSftInstr   ; (SBC     ; "sbc"     ; SubC      ; 0b000'0110 ))
+  $CondInstr4Flags      (ArithmeticSftInstr   ; (RSB     ; "rsb"     ; SubR      ; 0b000'0011 ))
+  $CondInstr4Flags      (ArithmeticSftInstr   ; (RSC     ; "rsc"     ; SubRC     ; 0b000'0111 ))
+  $CondInstr3FlagsExCar (ArithSftCarryInstr   ; (AND     ; "and"     ; AndS      ; 0b000'0000 ))
+  $CondInstr3FlagsExCar (ArithSftCarryInstr   ; (ORR     ; "orr"     ; OrS       ; 0b000'1100 ))
+  $CondInstr3FlagsExCar (ArithSftCarryInstr   ; (EOR     ; "eor"     ; XOrS      ; 0b000'0001 ))
+  $CondInstr3FlagsExCar (ArithSftCarryInstr   ; (BIC     ; "bic"     ; AndNot    ; 0b000'1110 ))
+  $CondInstr3FlagsExCar (ArithMovSftInstr     ; (MOV     ; "mov"     ; Ident     ; 0b000'1101 ))
+  $CondInstr3FlagsExCar (ArithMovSftInstr     ; (MOVN    ; "movn"    ; Negate    ; 0b000'1111 ))
 
-  $CondInstr4Flags      (ArithmeticImmInstr   ; (ADDI    ; "add"     ; AddS    ; 0b001'0100 ))
-  $CondInstr4Flags      (ArithmeticImmInstr   ; (ADCI    ; "adc"     ; AddC    ; 0b001'0101 ))
-  $CondInstr4Flags      (ArithmeticImmInstr   ; (SUBI    ; "sub"     ; SubSC   ; 0b001'0010 ))
-  $CondInstr4Flags      (ArithmeticImmInstr   ; (SBCI    ; "sbc"     ; SubC    ; 0b001'0110 ))
-  $CondInstr4Flags      (ArithmeticImmInstr   ; (RSBI    ; "rsb"     ; SubR    ; 0b001'0011 ))
-  $CondInstr4Flags      (ArithmeticImmInstr   ; (RSCI    ; "rsc"     ; SubRC   ; 0b001'0111 ))
-  $CondInstr3FlagsCarry (ArithCarryImmInstr   ; (ANDI    ; "and"     ; AndS    ; 0b001'0000 ))
-  $CondInstr3FlagsCarry (ArithCarryImmInstr   ; (ORRI    ; "orr"     ; OrS     ; 0b001'1100 ))
-  $CondInstr3FlagsCarry (ArithCarryImmInstr   ; (EORI    ; "eor"     ; XOrS    ; 0b001'0001 ))
-  $CondInstr3FlagsCarry (ArithCarryImmInstr   ; (BICI    ; "bic"     ; AndNot  ; 0b001'1110 ))
-  $CondInstr3Flags      (ArithMovImmInstr     ; (MOVI    ; "mov"     ; Ident   ; 0b001'1101 ))
-  $CondInstr3Flags      (ArithMovImmInstr     ; (MOVIN   ; "movn"    ; Negate  ; 0b001'1111 ))
+  $CondInstr4Flags      (ArithmeticImmInstr   ; (ADDI    ; "add"     ; AddS      ; 0b001'0100 ))
+  $CondInstr4Flags      (ArithmeticImmInstr   ; (ADCI    ; "adc"     ; AddC      ; 0b001'0101 ))
+  $CondInstr4Flags      (ArithmeticImmInstr   ; (SUBI    ; "sub"     ; SubSC     ; 0b001'0010 ))
+  $CondInstr4Flags      (ArithmeticImmInstr   ; (SBCI    ; "sbc"     ; SubC      ; 0b001'0110 ))
+  $CondInstr4Flags      (ArithmeticImmInstr   ; (RSBI    ; "rsb"     ; SubR      ; 0b001'0011 ))
+  $CondInstr4Flags      (ArithmeticImmInstr   ; (RSCI    ; "rsc"     ; SubRC     ; 0b001'0111 ))
+  $CondInstr3FlagsCarry (ArithCarryImmInstr   ; (ANDI    ; "and"     ; AndS      ; 0b001'0000 ))
+  $CondInstr3FlagsCarry (ArithCarryImmInstr   ; (ORRI    ; "orr"     ; OrS       ; 0b001'1100 ))
+  $CondInstr3FlagsCarry (ArithCarryImmInstr   ; (EORI    ; "eor"     ; XOrS      ; 0b001'0001 ))
+  $CondInstr3FlagsCarry (ArithCarryImmInstr   ; (BICI    ; "bic"     ; AndNot    ; 0b001'1110 ))
+  $CondInstr3Flags      (ArithMovImmInstr     ; (MOVI    ; "mov"     ; Ident     ; 0b001'1101 ))
+  $CondInstr3Flags      (ArithMovImmInstr     ; (MOVIN   ; "movn"    ; Negate    ; 0b001'1111 ))
 
-  $CondInstr2Flags      (MultiplyInstr        ; (MUL     ; "mul"     ; Mul     ; 0b000'0000 ))
-  $CondInstr2Flags      (MultiplyAccInstr     ; (MLA     ; "mla"     ; MulAcc  ; 0b000'0001 ))
-  $CondInstr2Flags      (MultiplyLongInstr    ; (UMULL   ; "umull"   ; UMull   ; 0b000'0100 ))
-  $CondInstr2Flags      (MultiplyLongInstr    ; (SMULL   ; "smull"   ; SMull   ; 0b000'0110 ))
-  $CondInstr2Flags      (MultiplyLongInstr    ; (UMLAL   ; "umlal"   ; UMlAl   ; 0b000'0101 ))
-  $CondInstr2Flags      (MultiplyLongInstr    ; (SMLAL   ; "smlal"   ; SMlAl   ; 0b000'0111 ))
+  $CondInstr2Flags      (MultiplyInstr        ; (MUL     ; "mul"     ; Mul       ; 0b000'0000 ))
+  $CondInstr2Flags      (MultiplyAccInstr     ; (MLA     ; "mla"     ; MulAcc    ; 0b000'0001 ))
+  $CondInstr2Flags      (MultiplyLongInstr    ; (UMULL   ; "umull"   ; UMull     ; 0b000'0100 ))
+  $CondInstr2Flags      (MultiplyLongInstr    ; (SMULL   ; "smull"   ; SMull     ; 0b000'0110 ))
+  $CondInstr2Flags      (MultiplyLongInstr    ; (UMLAL   ; "umlal"   ; UMlAl     ; 0b000'0101 ))
+  $CondInstr2Flags      (MultiplyLongInstr    ; (SMLAL   ; "smlal"   ; SMlAl     ; 0b000'0111 ))
 
-  $CondInstr            (MultiplySMLAInstr    ; (SMLABB  ; "smlabb"  ; SMULbb  ; 0b000'1000'1000 ))
-  $CondInstr            (MultiplySMLAInstr    ; (SMLABT  ; "smlabt"  ; SMULbt  ; 0b000'1000'1100 ))
-  $CondInstr            (MultiplySMLAInstr    ; (SMLATB  ; "smlatb"  ; SMULtb  ; 0b000'1000'1010 ))
-  $CondInstr            (MultiplySMLAInstr    ; (SMLATT  ; "smlatt"  ; SMULtt  ; 0b000'1000'1110 ))
-  $CondInstr            (MultiplySMULInstr    ; (SMULBB  ; "smulbb"  ; SMULbb  ; 0b000'1011'1000 ))
-  $CondInstr            (MultiplySMULInstr    ; (SMULBT  ; "smulbt"  ; SMULbt  ; 0b000'1011'1100 ))
-  $CondInstr            (MultiplySMULInstr    ; (SMULTB  ; "smultb"  ; SMULtb  ; 0b000'1011'1010 ))
-  $CondInstr            (MultiplySMULInstr    ; (SMULTT  ; "smultt"  ; SMULtt  ; 0b000'1011'1110 ))
-  $CondInstr            (MultiplySMLALInstr   ; (SMLALBB ; "smlalbb" ; SMLALbb ; 0b000'1010'1000 ))
-  $CondInstr            (MultiplySMLALInstr   ; (SMLALBT ; "smlalbt" ; SMLALbt ; 0b000'1010'1100 ))
-  $CondInstr            (MultiplySMLALInstr   ; (SMLALTB ; "smlaltb" ; SMLALtb ; 0b000'1010'1010 ))
-  $CondInstr            (MultiplySMLALInstr   ; (SMLALTT ; "smlaltt" ; SMLALtt ; 0b000'1010'1110 ))
+  $CondInstr            (MultiplySMLAInstr    ; (SMLABB  ; "smlabb"  ; SMULbb    ; 0b000'1000'1000 ))
+  $CondInstr            (MultiplySMLAInstr    ; (SMLABT  ; "smlabt"  ; SMULbt    ; 0b000'1000'1100 ))
+  $CondInstr            (MultiplySMLAInstr    ; (SMLATB  ; "smlatb"  ; SMULtb    ; 0b000'1000'1010 ))
+  $CondInstr            (MultiplySMLAInstr    ; (SMLATT  ; "smlatt"  ; SMULtt    ; 0b000'1000'1110 ))
+  $CondInstr            (MultiplySMULInstr    ; (SMULBB  ; "smulbb"  ; SMULbb    ; 0b000'1011'1000 ))
+  $CondInstr            (MultiplySMULInstr    ; (SMULBT  ; "smulbt"  ; SMULbt    ; 0b000'1011'1100 ))
+  $CondInstr            (MultiplySMULInstr    ; (SMULTB  ; "smultb"  ; SMULtb    ; 0b000'1011'1010 ))
+  $CondInstr            (MultiplySMULInstr    ; (SMULTT  ; "smultt"  ; SMULtt    ; 0b000'1011'1110 ))
+  $CondInstr            (MultiplySMLALInstr   ; (SMLALBB ; "smlalbb" ; SMLALbb   ; 0b000'1010'1000 ))
+  $CondInstr            (MultiplySMLALInstr   ; (SMLALBT ; "smlalbt" ; SMLALbt   ; 0b000'1010'1100 ))
+  $CondInstr            (MultiplySMLALInstr   ; (SMLALTB ; "smlaltb" ; SMLALtb   ; 0b000'1010'1010 ))
+  $CondInstr            (MultiplySMLALInstr   ; (SMLALTT ; "smlaltt" ; SMLALtt   ; 0b000'1010'1110 ))
 
-  $CondInstr            (VectorInstr          ; (SEL     ; "sel"     ; Select  ; 0b01'000'1011 ))
-  $CondInstr            (VectorFlagSAdd16Instr; (SADD16  ; "sadd16"  ; VAdd16  ; 0b00'001'0001 ))
-  $CondInstr            (VectorFlagSAdd8Instr ; (SADD8   ; "sadd8"   ; VAdd8   ; 0b00'001'1001 ))
-  $CondInstr            (VectorFlagSSub16Instr; (SSUB16  ; "ssub16"  ; VSub16  ; 0b00'001'0111 ))
-  $CondInstr            (VectorFlagSSub8Instr ; (SSUB8   ; "ssub8"   ; VSub8   ; 0b00'001'1111 ))
-  $CondInstr            (VectorFlagUAdd16Instr; (UADD16  ; "uadd16"  ; VAdd16  ; 0b00'101'0001 ))
-  $CondInstr            (VectorFlagUAdd8Instr ; (UADD8   ; "uadd8"   ; VAdd8   ; 0b00'101'1001 ))
-  $CondInstr            (VectorFlagUSub16Instr; (USUB16  ; "usub16"  ; VSub16  ; 0b00'101'0111 ))
-  $CondInstr            (VectorFlagUSub8Instr ; (USUB8   ; "usub8"   ; VSub8   ; 0b00'101'1111 ))
-  $CondInstr            (VectorInstr          ; (SHADD16 ; "shadd16" ; SHAdd16 ; 0b00'011'0001 ))
-  $CondInstr            (VectorInstr          ; (SHADD8  ; "shadd8"  ; SHAdd8  ; 0b00'011'1001 ))
-  $CondInstr            (VectorInstr          ; (SHSUB16 ; "shsub16" ; SHSub16 ; 0b00'011'0111 ))
-  $CondInstr            (VectorInstr          ; (SHSUB8  ; "shsub8"  ; SHSub8  ; 0b00'011'1111 ))
-  $CondInstr            (VectorInstr          ; (UHADD16 ; "uhadd16" ; UHAdd16 ; 0b00'111'0001 ))
-  $CondInstr            (VectorInstr          ; (UHADD8  ; "uhadd8"  ; UHAdd8  ; 0b00'111'1001 ))
-  $CondInstr            (VectorInstr          ; (UHSUB16 ; "uhsub16" ; UHSub16 ; 0b00'111'0111 ))
-  $CondInstr            (VectorInstr          ; (UHSUB8  ; "uhsub8"  ; UHSub8  ; 0b00'111'1111 ))
+  $CondInstr            (SaturatedFlagInstr   ; (QADD    ; "qadd"    ; SSatAdds  ; 0b10'000'0101 ))
+  $CondInstr            (SaturatedFlagInstr   ; (QSUB    ; "qsub"    ; SSatSubs  ; 0b10'010'0101 ))
+  $CondInstr            (SaturatedDoubleInstr ; (QDADD   ; "qdadd"   ; SSatAdds  ; 0b10'100'0101 ))
+  $CondInstr            (SaturatedDoubleInstr ; (QDSUB   ; "qdsub"   ; SSatSubs  ; 0b10'110'0101 ))
+  $CondInstr            (SaturatedInstr       ; (QASX    ; "qasx"    ; SSatASX   ; 0b00'010'0011 ))
+  $CondInstr            (SaturatedInstr       ; (QSAX    ; "qsax"    ; SSatSAX   ; 0b00'010'0101 ))
+  $CondInstr            (SaturatedInstr       ; (UQASX   ; "uqasx"   ; USatASX   ; 0b00'110'0011 ))
+  $CondInstr            (SaturatedInstr       ; (UQSAX   ; "uqsax"   ; USatSAX   ; 0b00'110'0101 ))
+  $CondInstr            (SaturatedInstr       ; (QADD16  ; "qadd16"  ; SSatAdd16 ; 0b00'010'0001 ))
+  $CondInstr            (SaturatedInstr       ; (QADD8   ; "qadd8"   ; SSatAdd8  ; 0b00'010'1001 ))
+  $CondInstr            (SaturatedInstr       ; (QSUB16  ; "qsub16"  ; SSatSub16 ; 0b00'010'0111 ))
+  $CondInstr            (SaturatedInstr       ; (QSUB8   ; "qsub8"   ; SSatSub8  ; 0b00'010'1111 ))
+  $CondInstr            (SaturatedInstr       ; (UQADD16 ; "uqadd16" ; USatAdd16 ; 0b00'110'0001 ))
+  $CondInstr            (SaturatedInstr       ; (UQADD8  ; "uqadd8"  ; USatAdd8  ; 0b00'110'1001 ))
+  $CondInstr            (SaturatedInstr       ; (UQSUB16 ; "uqsub16" ; USatSub16 ; 0b00'110'0111 ))
+  $CondInstr            (SaturatedInstr       ; (UQSUB8  ; "uqsub8"  ; USatSub8  ; 0b00'110'1111 ))
 
-  $CondInstr            (ExtendInstr          ; (SXTB    ; "sxtb"    ; ExtSB   ; 0b0110'1010))
-  $CondInstr            (ExtendInstr          ; (SXTH    ; "sxth"    ; ExtSH   ; 0b0110'1011))
-  $CondInstr            (ExtendInstr          ; (SXT16   ; "sxt16"   ; ExtS16  ; 0b0110'1000))
-  $CondInstr            (ExtendInstr          ; (UXTB    ; "uxtb"    ; ExtUB   ; 0b0110'1110))
-  $CondInstr            (ExtendInstr          ; (UXTH    ; "uxth"    ; ExtUH   ; 0b0110'1111))
-  $CondInstr            (ExtendInstr          ; (UXT16   ; "uxt16"   ; ExtU16  ; 0b0110'1100))
-  $CondInstr            (ExtendAddInstr       ; (SXTAB   ; "sxtab"   ; ExtASB  ; 0b0110'1010))
-  $CondInstr            (ExtendAddInstr       ; (SXTAH   ; "sxtah"   ; ExtASH  ; 0b0110'1011))
-  $CondInstr            (ExtendAddInstr       ; (SXTA16  ; "sxta16"  ; ExtAS16 ; 0b0110'1000))
-  $CondInstr            (ExtendAddInstr       ; (UXTAB   ; "uxtab"   ; ExtAUB  ; 0b0110'1110))
-  $CondInstr            (ExtendAddInstr       ; (UXTAH   ; "uxtah"   ; ExtAUH  ; 0b0110'1111))
-  $CondInstr            (ExtendAddInstr       ; (UXTA16  ; "uxta16"  ; ExtAU16 ; 0b0110'1100))
+  $CondInstr            (VectorInstr          ; (SEL     ; "sel"     ; Select    ; 0b01'000'1011 ))
+  $CondInstr            (VectorFlagSAdd16Instr; (SADD16  ; "sadd16"  ; VAdd16    ; 0b00'001'0001 ))
+  $CondInstr            (VectorFlagSAdd8Instr ; (SADD8   ; "sadd8"   ; VAdd8     ; 0b00'001'1001 ))
+  $CondInstr            (VectorFlagSSub16Instr; (SSUB16  ; "ssub16"  ; VSub16    ; 0b00'001'0111 ))
+  $CondInstr            (VectorFlagSSub8Instr ; (SSUB8   ; "ssub8"   ; VSub8     ; 0b00'001'1111 ))
+  $CondInstr            (VectorFlagUAdd16Instr; (UADD16  ; "uadd16"  ; VAdd16    ; 0b00'101'0001 ))
+  $CondInstr            (VectorFlagUAdd8Instr ; (UADD8   ; "uadd8"   ; VAdd8     ; 0b00'101'1001 ))
+  $CondInstr            (VectorFlagUSub16Instr; (USUB16  ; "usub16"  ; VSub16    ; 0b00'101'0111 ))
+  $CondInstr            (VectorFlagUSub8Instr ; (USUB8   ; "usub8"   ; VSub8     ; 0b00'101'1111 ))
+  $CondInstr            (VectorInstr          ; (SHADD16 ; "shadd16" ; SHAdd16   ; 0b00'011'0001 ))
+  $CondInstr            (VectorInstr          ; (SHADD8  ; "shadd8"  ; SHAdd8    ; 0b00'011'1001 ))
+  $CondInstr            (VectorInstr          ; (SHSUB16 ; "shsub16" ; SHSub16   ; 0b00'011'0111 ))
+  $CondInstr            (VectorInstr          ; (SHSUB8  ; "shsub8"  ; SHSub8    ; 0b00'011'1111 ))
+  $CondInstr            (VectorInstr          ; (UHADD16 ; "uhadd16" ; UHAdd16   ; 0b00'111'0001 ))
+  $CondInstr            (VectorInstr          ; (UHADD8  ; "uhadd8"  ; UHAdd8    ; 0b00'111'1001 ))
+  $CondInstr            (VectorInstr          ; (UHSUB16 ; "uhsub16" ; UHSub16   ; 0b00'111'0111 ))
+  $CondInstr            (VectorInstr          ; (UHSUB8  ; "uhsub8"  ; UHSub8    ; 0b00'111'1111 ))
 
-  $CondInstr            (CountLZInstr         ; (CLZ     ; "clz"     ; CntLZ   ; 0b000'1011 ))
-  $CondInstr            (ReverseInstr         ; (REV     ; "rev"     ; RevByte ; 0b011'0101 ))
-  $CondInstr            (ReverseInstr         ; (RBIT    ; "rbit"    ; RevBits ; 0b011'0111 ))
+  $CondInstr            (ExtendInstr          ; (SXTB    ; "sxtb"    ; ExtSB     ; 0b0110'1010))
+  $CondInstr            (ExtendInstr          ; (SXTH    ; "sxth"    ; ExtSH     ; 0b0110'1011))
+  $CondInstr            (ExtendInstr          ; (SXT16   ; "sxt16"   ; ExtS16    ; 0b0110'1000))
+  $CondInstr            (ExtendInstr          ; (UXTB    ; "uxtb"    ; ExtUB     ; 0b0110'1110))
+  $CondInstr            (ExtendInstr          ; (UXTH    ; "uxth"    ; ExtUH     ; 0b0110'1111))
+  $CondInstr            (ExtendInstr          ; (UXT16   ; "uxt16"   ; ExtU16    ; 0b0110'1100))
+  $CondInstr            (ExtendAddInstr       ; (SXTAB   ; "sxtab"   ; ExtASB    ; 0b0110'1010))
+  $CondInstr            (ExtendAddInstr       ; (SXTAH   ; "sxtah"   ; ExtASH    ; 0b0110'1011))
+  $CondInstr            (ExtendAddInstr       ; (SXTA16  ; "sxta16"  ; ExtAS16   ; 0b0110'1000))
+  $CondInstr            (ExtendAddInstr       ; (UXTAB   ; "uxtab"   ; ExtAUB    ; 0b0110'1110))
+  $CondInstr            (ExtendAddInstr       ; (UXTAH   ; "uxtah"   ; ExtAUH    ; 0b0110'1111))
+  $CondInstr            (ExtendAddInstr       ; (UXTA16  ; "uxta16"  ; ExtAU16   ; 0b0110'1100))
 
-  $CondInstrTst4Flags   (ArithTestSftInstr    ; (CMP     ; "cmp"     ; SubSC   ; 0b000'1010 ))
-  $CondInstrTst4Flags   (ArithTestSftInstr    ; (CMN     ; "cmn"     ; AddS    ; 0b000'1011 ))
-  $CondInstrTst3ExCar   (ArithTestSftInstr    ; (TST     ; "tst"     ; AndS    ; 0b000'1000 ))
-  $CondInstrTst3ExCar   (ArithTestSftInstr    ; (TEQ     ; "teq"     ; XOrS    ; 0b000'1001 ))
-  $CondInstrTst4Flags   (ArithTestImmInstr    ; (CMPI    ; "cmp"     ; SubSC   ; 0b001'1010 ))
-  $CondInstrTst4Flags   (ArithTestImmInstr    ; (CMNI    ; "cmn"     ; AddS    ; 0b001'1011 ))
-  $CondInstrTst3Carry   (ArithTestImmInstr    ; (TSTI    ; "tst"     ; AndS    ; 0b001'1000 ))
-  $CondInstrTst3Carry   (ArithTestImmInstr    ; (TEQI    ; "teq"     ; XOrS    ; 0b001'1001 ))
+  $CondInstr            (CountLZInstr         ; (CLZ     ; "clz"     ; CntLZ     ; 0b000'1011 ))
+  $CondInstr            (ReverseInstr         ; (REV     ; "rev"     ; RevByte   ; 0b011'0101 ))
+  $CondInstr            (ReverseInstr         ; (RBIT    ; "rbit"    ; RevBits   ; 0b011'0111 ))
 
-  $CondInstr            (LoadInstr            ; (LDR     ; "ldr"     ; None    ; 0b010      ))
-  $CondInstr            (StoreInstr           ; (STR     ; "str"     ; None    ; 0b010      ))
+  $CondInstrTst4Flags   (ArithTestSftInstr    ; (CMP     ; "cmp"     ; SubSC     ; 0b000'1010 ))
+  $CondInstrTst4Flags   (ArithTestSftInstr    ; (CMN     ; "cmn"     ; AddS      ; 0b000'1011 ))
+  $CondInstrTst3ExCar   (ArithTestSftInstr    ; (TST     ; "tst"     ; AndS      ; 0b000'1000 ))
+  $CondInstrTst3ExCar   (ArithTestSftInstr    ; (TEQ     ; "teq"     ; XOrS      ; 0b000'1001 ))
+  $CondInstrTst4Flags   (ArithTestImmInstr    ; (CMPI    ; "cmp"     ; SubSC     ; 0b001'1010 ))
+  $CondInstrTst4Flags   (ArithTestImmInstr    ; (CMNI    ; "cmn"     ; AddS      ; 0b001'1011 ))
+  $CondInstrTst3Carry   (ArithTestImmInstr    ; (TSTI    ; "tst"     ; AndS      ; 0b001'1000 ))
+  $CondInstrTst3Carry   (ArithTestImmInstr    ; (TEQI    ; "teq"     ; XOrS      ; 0b001'1001 ))
 
-  $CondInstr            (HalfMemLoadImmInstr  ; (LDRHI   ; "ldrh"    ; LdUH    ; 0b11'1011  ))
-  $CondInstr            (HalfMemLoadImmInstr  ; (LDRSBI  ; "ldrsb"   ; LdSB    ; 0b11'1101  ))
-  $CondInstr            (HalfMemLoadImmInstr  ; (LDRSHI  ; "ldrsh"   ; LdSH    ; 0b11'1111  ))
-  $CondInstr            (HalfMemLoadRegInstr  ; (LDRH    ; "ldrh"    ; LdUH    ; 0b01'1011  ))
-  $CondInstr            (HalfMemLoadRegInstr  ; (LDRSB   ; "ldrsb"   ; LdSB    ; 0b01'1101  ))
-  $CondInstr            (HalfMemLoadRegInstr  ; (LDRSH   ; "ldrsh"   ; LdSH    ; 0b01'1111  ))
-  $CondInstr            (HalfMemStoreImmInstr ; (STRHI   ; "strh"    ; None    ; 0b10'1011  ))
-  $CondInstr            (HalfMemStoreRegInstr ; (STRH    ; "strh"    ; None    ; 0b00'1011  ))
+  $CondInstr            (LoadInstr            ; (LDR     ; "ldr"     ; None      ; 0b010      ))
+  $CondInstr            (StoreInstr           ; (STR     ; "str"     ; None      ; 0b010      ))
 
-  $CondInstr            (DblMemLoadRegInstr   ; (LDRD    ; "ldrd"    ; None    ; 0b00'1101  ))
-  $CondInstr            (DblMemStoreRegInstr  ; (STRD    ; "strd"    ; None    ; 0b00'1111  ))
-  $CondInstr            (DblMemLoadImmInstr   ; (LDRDI   ; "ldrd"    ; None    ; 0b10'1101  ))
-  $CondInstr            (DblMemStoreImmInstr  ; (STRDI   ; "strd"    ; None    ; 0b10'1111  ))
+  $CondInstr            (HalfMemLoadImmInstr  ; (LDRHI   ; "ldrh"    ; LdUH      ; 0b11'1011  ))
+  $CondInstr            (HalfMemLoadImmInstr  ; (LDRSBI  ; "ldrsb"   ; LdSB      ; 0b11'1101  ))
+  $CondInstr            (HalfMemLoadImmInstr  ; (LDRSHI  ; "ldrsh"   ; LdSH      ; 0b11'1111  ))
+  $CondInstr            (HalfMemLoadRegInstr  ; (LDRH    ; "ldrh"    ; LdUH      ; 0b01'1011  ))
+  $CondInstr            (HalfMemLoadRegInstr  ; (LDRSB   ; "ldrsb"   ; LdSB      ; 0b01'1101  ))
+  $CondInstr            (HalfMemLoadRegInstr  ; (LDRSH   ; "ldrsh"   ; LdSH      ; 0b01'1111  ))
+  $CondInstr            (HalfMemStoreImmInstr ; (STRHI   ; "strh"    ; None      ; 0b10'1011  ))
+  $CondInstr            (HalfMemStoreRegInstr ; (STRH    ; "strh"    ; None      ; 0b00'1011  ))
 
-  $CondInstr            (LoadMultipleInstr    ; (LDM     ; "ldm"     ; None    ; 0b100'01   ))
-  $CondInstr            (StoreMultipleInstr   ; (STM     ; "stm"     ; None    ; 0b100'00   ))
+  $CondInstr            (DblMemLoadRegInstr   ; (LDRD    ; "ldrd"    ; None      ; 0b00'1101  ))
+  $CondInstr            (DblMemStoreRegInstr  ; (STRD    ; "strd"    ; None      ; 0b00'1111  ))
+  $CondInstr            (DblMemLoadImmInstr   ; (LDRDI   ; "ldrd"    ; None      ; 0b10'1101  ))
+  $CondInstr            (DblMemStoreImmInstr  ; (STRDI   ; "strd"    ; None      ; 0b10'1111  ))
 
-  $CondInstr            (BranchBInstr         ; (B       ; "b"       ; None    ; 0b1010     ))
-  $CondInstr            (BranchBInstr         ; (BL      ; "bl"      ; None    ; 0b1011     ))
-  $CondInstr            (BranchBXInstr        ; (BX      ; "bx"      ; None    ; 0b0001     ))
-  $CondInstr            (BranchBXInstr        ; (BLX     ; "blx"     ; None    ; 0b0011     ))
+  $CondInstr            (LoadMultipleInstr    ; (LDM     ; "ldm"     ; None      ; 0b100'01   ))
+  $CondInstr            (StoreMultipleInstr   ; (STM     ; "stm"     ; None      ; 0b100'00   ))
 
-  $CondInstr            (SupervisorCallInstr  ; (SVC     ; "svc"     ; None    ; 0b1111       ))
-  $CondInstr            (ReadSpecialRegInstr  ; (MRS     ; "mrs"     ; None    ; SysReg::APSR ))
+  $CondInstr            (BranchBInstr         ; (B       ; "b"       ; None      ; 0b1010     ))
+  $CondInstr            (BranchBInstr         ; (BL      ; "bl"      ; None      ; 0b1011     ))
+  $CondInstr            (BranchBXInstr        ; (BX      ; "bx"      ; None      ; 0b0001     ))
+  $CondInstr            (BranchBXInstr        ; (BLX     ; "blx"     ; None      ; 0b0011     ))
+
+  $CondInstr            (SupervisorCallInstr  ; (SVC     ; "svc"     ; None      ; 0b1111       ))
+  $CondInstr            (ReadSpecialRegInstr  ; (MRS     ; "mrs"     ; None      ; SysReg::APSR ))
 
 }
 
