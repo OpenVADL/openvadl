@@ -21,6 +21,7 @@ import static vadl.vdt.passes.verify.encoding.Utils.overlappingInstructionError;
 
 import com.microsoft.z3.BoolExpr;
 import com.microsoft.z3.Context;
+import com.microsoft.z3.Expr;
 import com.microsoft.z3.Solver;
 import com.microsoft.z3.Status;
 import io.github.rascmatt.z3.Z3Bootstrap;
@@ -124,7 +125,8 @@ public class VdtEncodingSemanticVerificationSatSolvingPass extends Pass {
       BigInteger encoding = BigInteger.ZERO;
       for (int i = 0; i < cnf.bitVariables().size(); i++) {
         final BoolExpr variable = variables.get(cnf.bitVariables().get(i));
-        if (model.eval(variable, true).isTrue()) {
+        final Expr<?> value = model.getConstInterp(variable);
+        if (value != null && value.isTrue()) {
           // BitVariables start from MSB
           encoding = encoding.setBit(maxWidth - 1 - i);
         }
