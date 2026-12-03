@@ -153,14 +153,14 @@ instruction set architecture RV3264Base = {
     instruction $name : Itype =                        // immediate instructions
       X(rd) := ((X(rs1) as $exTy) $op (immS as $exTy)) as Regs
     encoding $name = {opcode = 0b001'0011, funct3 = $funct3}
-    assembly $name = (mnemonic, " ", register(rd), ",", register(rs1), ",", decimal(imm as SInt<12>))
+    assembly $name = (mnemonic, " ", register(rd), ",", register(rs1), ",", sdec(imm))
     }
 
   model WItypInstr (name : Id, op : BinOp, funct3 : Bin, exTy : Id) : IsaDefs = {
     instruction $name : Itype =                        // immediate instructions word
       X(rd) := (((X(rs1) as $exTy) $op (immS as $exTy)) as SInt) as SIntR
     encoding $name = {opcode = 0b001'1011, funct3 = $funct3}
-    assembly $name = (mnemonic, " ", register(rd), ",", register(rs1), ",", decimal(imm))
+    assembly $name = (mnemonic, " ", register(rd), ",", register(rs1), ",", sdec(imm))
     }
 
   function UTypeShift(immUp : Bits<MLen>) -> Bits<20> = (immUp >> 12) as Bits<20>
@@ -177,7 +177,7 @@ instruction set architecture RV3264Base = {
       let addr = X(rs1) + immS in
         X(rd) := $memEx as $exTy
     encoding $name = {opcode = 0b000'0011, funct3 = $funct3}
-    assembly $name = (mnemonic, " ", register(rd), ",", decimal(imm as SInt<12>), "(", register(rs1), ")")
+    assembly $name = (mnemonic, " ", register(rd), ",", sdec(imm), "(", register(rs1), ")")
     }
 
   model StypeInstr (name : Id, funct3 : Bin, memEx : CallEx, exTy: Id) : IsaDefs = {
@@ -185,7 +185,7 @@ instruction set architecture RV3264Base = {
       let addr = X(rs1) + immS in
         $memEx := X(rs2) as $exTy
     encoding $name = {opcode = 0b010'0011, funct3 = $funct3}
-    assembly $name = (mnemonic, " ", register(rs2), ",", decimal(imm as SInt<12>), "(", register(rs1), ")")
+    assembly $name = (mnemonic, " ", register(rs2), ",", sdec(imm), "(", register(rs1), ")")
     }
 
   model BtypeInstr (name : Id, relOp : BinOp, funct3 : Bin, lhsTy : Id) : IsaDefs = {
@@ -193,17 +193,17 @@ instruction set architecture RV3264Base = {
       if (X(rs1) as $lhsTy) $relOp X(rs2) then
         PC := PC + immS
     encoding $name = {opcode = 0b110'0011, funct3 = $funct3}
-    assembly $name = (mnemonic, " ", register(rs1), ",", register(rs2), ",", decimal(immS))
+    assembly $name = (mnemonic, " ", register(rs1), ",", register(rs2), ",", sdec(immS))
     }
 
-  model JLinkInstr (name : Id, iFormat : Id, reg : Ex, opcode : Encs, asmImm: Ex, asm : Ex) : IsaDefs = {
+  model JLinkInstr (name : Id, iFormat : Id, reg : Ex, opcode : Encs, asm : Ex) : IsaDefs = {
     instruction $name : $iFormat =                     // jump and link (register)
       let retaddr = PC.next in {
         PC    := ($reg + immS) & (-(2 as SIntR))       // $reg could be equal to X(rd)
         X(rd) := retaddr                               // when rs1 is equal to rd
         }
     encoding $name = {$opcode}
-    assembly $name = (mnemonic, " ", register(rd), ",", decimal($asmImm), $asm)
+    assembly $name = (mnemonic, " ", register(rd), ",", $asm)
     }
 
   $RtypeInstr (ADD  ; +  ; 0b000 ; 0b000'0000 ; Bits ; Bits ) // add
@@ -243,9 +243,9 @@ instruction set architecture RV3264Base = {
   $BtypeInstr (BLT  ; <  ; 0b100 ; SInt)               // branch less than
   $BtypeInstr (BLTU ; <  ; 0b110 ; UInt)               // branch less than unsigned
 
-  $JLinkInstr (JAL  ; Jtype ; PC     ; opcode = 0b110'1111 ; immS ; "")   // jump and link
-  $JLinkInstr (JALR ; Itype ; X(rs1) ; opcode = 0b110'0111,               // jump and link register
-                                       funct3 = 0b000 ; imm as SInt<12> ; ("(", register(rs1), ")"))
+  $JLinkInstr (JAL  ; Jtype ; PC     ; opcode = 0b110'1111 ; sdec(immS))   // jump and link
+  $JLinkInstr (JALR ; Itype ; X(rs1) ; opcode = 0b110'0111,                // jump and link register
+                                       funct3 = 0b000 ; (sdec(imm), "(", register(rs1), ")"))
 
 $Arch3264 ( // ((((((((((((((((((((((((((((((((((((((((
 
@@ -287,13 +287,13 @@ $Arch3264 ( // ((((((((((((((((((((((((((((((((((((((((
 
 
   [syntax : "%{}({})"]
-  relocation hi( symbol : Bits<32> ) -> UInt<20> = ( ( symbol + 0x800 as Bits<32> ) >> 12 ) as UInt<20>
+  relocation hi( symbol : Bits<32> ) -> UInt<20> = ( ( symbol + 0x800 ) >> 12 ) as UInt<20>
   [syntax : "%{}({})"]
   relocation lo( symbol : Bits<32> ) -> SInt<12> = symbol as SInt<12>
 
   [relative]
   [syntax : "%{}({})"]
-  relocation pcrel_hi( symbol : Bits<32> ) -> UInt<20> = ( ( symbol + 0x800 as Bits<32> ) >> 12 ) as UInt<20>
+  relocation pcrel_hi( symbol : Bits<32> ) -> UInt<20> = ( ( symbol + 0x800 ) >> 12 ) as UInt<20>
   [relative]
   [paired]
   [syntax : "%{}({})"]
@@ -301,51 +301,51 @@ $Arch3264 ( // ((((((((((((((((((((((((((((((((((((((((
 
   [global offset]
   [syntax : "%{}({})"]
-  relocation got_pcrel_hi( symbol : Bits<32> ) -> UInt<20> = ( ( symbol + 0x800 as Bits<32> ) >> 12 ) as UInt<20>
+  relocation got_pcrel_hi( symbol : Bits<32> ) -> UInt<20> = ( ( symbol + 0x800 ) >> 12 ) as UInt<20>
 
   pseudo instruction CALL( symbol : Bits<32> ) =
   {
       newlabel hi_label
-      AUIPC{ rd = 1 as Bits5, imm = pcrel_hi( symbol ) }
-      JALR{ rd = 1 as Bits5, rs1 = 1 as Bits5, imm = pcrel_lo( hi_label ) }
+      AUIPC{ rd = 1, imm = pcrel_hi( symbol ) }
+      JALR{ rd = 1, rs1 = 1, imm = pcrel_lo( hi_label ) }
   }
   assembly CALL = (mnemonic, " ", hex( symbol ))
 
   pseudo instruction TAIL( symbol : Bits<32> ) =
   {
       newlabel hi_label
-      AUIPC{ rd = 6 as Bits5, imm = pcrel_hi( symbol ) }
-      JALR{ rd = 0 as Bits5, rs1 = 6 as Bits5, imm = pcrel_lo( hi_label ) as Bits<12> }
+      AUIPC{ rd = 6, imm = pcrel_hi( symbol ) }
+      JALR{ rd = 0, rs1 = 6, imm = pcrel_lo( hi_label ) }
   }
   assembly TAIL = (mnemonic, " ", hex( symbol ))
 
   pseudo instruction RET =
   {
-      JALR{ rs1 = 1 as Bits5, rd = 0 as Bits5, imm = 0 as Bits<12> }
+      JALR{ rs1 = 1, rd = 0, imm = 0 }
   }
   assembly RET = mnemonic
 
   pseudo instruction J( offset : SIntR ) =
   {
-      JAL{ rd = 0 as Bits5, immS = offset }
+      JAL{ rd = 0, immS = offset }
   }
-  assembly J = (mnemonic, " ", decimal( offset ))
+  assembly J = (mnemonic, " ", sdec( offset ))
 
   pseudo instruction JR( rs : Index ) =
   {
-      JALR { rd = 0 as Bits5, rs1 = rs, imm = 0 as Bits<12> }
+      JALR { rd = 0, rs1 = rs, imm = 0 }
   }
   assembly JR = (mnemonic, " ", register( rs ))
 
   pseudo instruction NOP =
   {
-      ADDI{ rd = 0 as Bits5, rs1 = 0 as Bits5, imm = 0 as Bits<12> }
+      ADDI{ rd = 0, rs1 = 0, imm = 0 }
   }
   assembly NOP = mnemonic
 
   pseudo instruction MV( rd : Index, rs1 : Index ) =
   {
-      ADDI{ rd = rd, rs1 = rs1, imm = 0 as Bits<12> }
+      ADDI{ rd = rd, rs1 = rs1, imm = 0 }
   }
   assembly MV = (mnemonic, " ", register( rd ), ",", register( rs1 ))
 
@@ -358,73 +358,73 @@ $Arch3264 ( // ((((((((((((((((((((((((((((((((((((((((
 
   pseudo instruction NEG( rd : Index, rs1 : Index ) =
   {
-      SUB{ rd = rd, rs1 = 0 as Bits5, rs2 = rs1 }
+      SUB{ rd = rd, rs1 = 0, rs2 = rs1 }
   }
 
   assembly NEG = (mnemonic, " ", register( rd ), ",", register( rs1 ))
 
   pseudo instruction SNEZ( rd : Index, rs1 : Index ) =
   {
-      SLTU{ rd = rd, rs1 = 0 as Bits5, rs2 = rs1 }
+      SLTU{ rd = rd, rs1 = 0, rs2 = rs1 }
   }
 
   assembly SNEZ = (mnemonic, " ", register( rd ), ",", register( rs1 ))
 
   pseudo instruction SLTZ( rd : Index, rs1 : Index ) =
   {
-      SLT{ rd = rd, rs1 = rs1, rs2 = 0 as Bits5 }
+      SLT{ rd = rd, rs1 = rs1, rs2 = 0 }
   }
 
   assembly SLTZ = (mnemonic, " ", register( rd ), ",", register( rs1 ))
 
   pseudo instruction SGTZ( rd : Index, rs1 : Index ) =
   {
-      SLT{ rd = rd, rs1 = 0 as Bits5, rs2 = rs1 }
+      SLT{ rd = rd, rs1 = 0, rs2 = rs1 }
   }
 
   assembly SGTZ = (mnemonic, " ", register( rd ), ",", register( rs1 ))
 
   pseudo instruction BEQZ( rs : Index, offset : SIntR ) =
   {
-      BEQ{ rs1 = rs, rs2 = 0 as Bits5, immS = offset }
+      BEQ{ rs1 = rs, rs2 = 0, immS = offset }
   }
 
-  assembly BEQZ = (mnemonic, " ", register( rs ), ",", decimal( offset ))
+  assembly BEQZ = (mnemonic, " ", register( rs ), ",", sdec( offset ))
 
   pseudo instruction BNEZ( rs : Index, offset : SIntR ) =
   {
-      BNE{ rs1 = rs, rs2 = 0 as Bits5, immS = offset }
+      BNE{ rs1 = rs, rs2 = 0, immS = offset }
   }
 
-  assembly BNEZ = (mnemonic, " ", register( rs ), ",", decimal( offset ))
+  assembly BNEZ = (mnemonic, " ", register( rs ), ",", sdec( offset ))
 
   pseudo instruction BLEZ( rs : Index, offset : SIntR ) =
   {
-      BGE{ rs1 = 0 as Bits5, rs2 = rs, immS = offset }
+      BGE{ rs1 = 0, rs2 = rs, immS = offset }
   }
 
-  assembly BLEZ = (mnemonic, " ", register( rs ), ",", decimal( offset ))
+  assembly BLEZ = (mnemonic, " ", register( rs ), ",", sdec( offset ))
 
   pseudo instruction BGEZ( rs : Index, offset : SIntR ) =
   {
-      BGE{ rs1 = rs, rs2 = 0 as Bits5, immS = offset }
+      BGE{ rs1 = rs, rs2 = 0, immS = offset }
   }
 
-  assembly BGEZ = (mnemonic, " ", register( rs ), ",", decimal( offset ))
+  assembly BGEZ = (mnemonic, " ", register( rs ), ",", sdec( offset ))
 
   pseudo instruction BLTZ( rs : Index, offset : SIntR ) =
   {
-      BLT{ rs1 = rs, rs2 = 0 as Bits5, immS = offset }
+      BLT{ rs1 = rs, rs2 = 0, immS = offset }
   }
 
-  assembly BLTZ = (mnemonic, " ", register( rs ), ",", decimal( offset ))
+  assembly BLTZ = (mnemonic, " ", register( rs ), ",", sdec( offset ))
 
   pseudo instruction BGTZ( rs : Index, offset : SIntR ) =
   {
-      BLT{ rs1 = 0 as Bits5, rs2 = rs, immS = offset }
+      BLT{ rs1 = 0, rs2 = rs, immS = offset }
   }
 
-  assembly BGTZ = (mnemonic, " ", register( rs ), ",", decimal( offset ))
+  assembly BGTZ = (mnemonic, " ", register( rs ), ",", sdec( offset ))
 
   pseudo instruction LA( rd: Index, symbol: Bits<32> ) =
   {
@@ -451,10 +451,10 @@ $Arch3264 ( // ((((((((((((((((((((((((((((((((((((((((
 
   pseudo instruction LI( rd : Index, symbol : SIntW ) =
   {
-      LUI{ rd = rd, imm = hi( symbol as Bits<32> ) }
-      ADDI{ rd = rd, rs1 = rd, imm = lo( symbol as Bits<32> ) }
+      LUI{ rd = rd, imm = hi( symbol ) }
+      ADDI{ rd = rd, rs1 = rd, imm = lo( symbol ) }
   }
-  assembly LI = (mnemonic, " ", register( rd ), ",", decimal( symbol ))
+  assembly LI = (mnemonic, " ", register( rd ), ",", sdec( symbol ))
 
 }
 
