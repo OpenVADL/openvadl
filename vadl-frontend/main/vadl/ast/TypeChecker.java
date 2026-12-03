@@ -2484,18 +2484,38 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
     definition.commonDefinitions.forEach(this::check);
 
     for (var rule : definition.rules) {
-      // only visit rules that have not yet been visited,
-      // as rules can be invoked by other rules and may already have an AsmType
+      // Only visit rules that have not yet been visited,
+      // as rules can be invoked by other rules and may already have an AsmType.
+      // Errors in a rule stop further checking of that rule.
       if (rule.asmType == null) {
         check(rule);
       }
     }
 
-    expandAsmInstructionRule(definition.rules);
+    // Only rules that typechecked are expanded and checked for LL(1) conflicts.
+    // These only invoke other rules that typechecked, since errors propagate to invoking rules.
+    var validRules = definition.rules.stream()
+        .filter(rule -> !erroredDefinitions.contains(rule))
+        .toList();
 
+    expandAsmInstructionRule(validRules);
+
+    var isPartialGrammar = validRules.size() != definition.rules.size();
     var ll1Checker = new AsmLL1Checker();
-    ll1Checker.verify(definition.rules);
+    errors.addAll(ll1Checker.verify(validRules, isPartialGrammar));
     return null;
+  }
+
+  /**
+   * Check a nested definition in an asm grammar rule.
+   * If checking fails, we propagate error up to check(rule),
+   * which stops checking the failed rule and continues with the next rule.
+   */
+  private void checkAsmDefinitionOrStop(Definition def) {
+    check(def);
+    if (erroredDefinitions.contains(def)) {
+      throw new StopPartialCheckingSignal();
+    }
   }
 
   /**
@@ -2548,7 +2568,6 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
 
   HashSet<String> asmRuleInvocationChain = new LinkedHashSet<>();
   HashMap<String, AsmGrammarElementDefinition> attributesAssignedInParent = new HashMap<>();
-  private boolean isCheckingAsmTerminalRule = false;
 
   @Override
   public Void visit(AsmGrammarRuleDefinition definition) {
@@ -2558,32 +2577,33 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
       return null;
     }
 
-    if (!asmRuleInvocationChain.add(definition.identifier().name)) {
-      var cycle =
-          String.join(" -> ", asmRuleInvocationChain) + " -> " + definition.identifier().name;
-      throw addErrorAndAbortChecking(error("Found a cycle in grammar rules: %s.".formatted(cycle),
-          definition.location()).build());
-    }
+    // Cycles are detected when a rule is invoked, see visitAsmRuleInvocation
+    asmRuleInvocationChain.add(definition.identifier().name);
 
-    var wasCheckingTerminalRule = isCheckingAsmTerminalRule;
-    isCheckingAsmTerminalRule = definition.isTerminalRule;
-    check(definition.alternatives);
-    isCheckingAsmTerminalRule = wasCheckingTerminalRule;
-    if (definition.asmTypeDefinition != null) {
-      var castToAsmType = getAsmTypeFromAsmTypeDefinition(definition.asmTypeDefinition);
-      if (definition.alternatives.asmType == null) {
-        throw buildIllegalStateException(definition, "AsmType of rule body could not be resolved.");
+    try {
+      if (!definition.isTerminalRule) {
+        splitAsmStringLiteralsOfAlternatives(definition.alternatives);
       }
-      if (definition.alternatives.asmType.canBeCastTo(castToAsmType)) {
-        definition.asmType = castToAsmType;
+      checkAsmDefinitionOrStop(definition.alternatives);
+
+      if (definition.asmTypeDefinition != null) {
+        var castToAsmType = getAsmTypeFromAsmTypeDefinition(definition.asmTypeDefinition);
+        if (definition.alternatives.asmType == null) {
+          throw buildIllegalStateException(definition,
+              "AsmType of rule body could not be resolved.");
+        }
+        if (definition.alternatives.asmType.canBeCastTo(castToAsmType)) {
+          definition.asmType = castToAsmType;
+        } else {
+          throwInvalidAsmCast(definition.alternatives.asmType, castToAsmType,
+              definition.asmTypeDefinition);
+        }
       } else {
-        throwInvalidAsmCast(definition.alternatives.asmType, castToAsmType,
-            definition.asmTypeDefinition);
+        definition.asmType = definition.alternatives.asmType;
       }
-    } else {
-      definition.asmType = definition.alternatives.asmType;
+    } finally {
+      asmRuleInvocationChain.remove(definition.identifier().name);
     }
-    asmRuleInvocationChain.remove(definition.identifier().name);
     return null;
   }
 
@@ -2613,12 +2633,6 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
   }
 
   private void preprocessAlternativesElements(AsmGrammarAlternativesDefinition definition) {
-    if (!isCheckingAsmTerminalRule) {
-      definition.alternatives = definition.alternatives.stream()
-          .map(this::splitAsmStringLiterals)
-          .collect(Collectors.toCollection(ArrayList::new));
-    }
-
     definition.alternatives.forEach(elements -> {
       for (int i = 0; i < elements.size(); i++) {
         var element = elements.get(i);
@@ -2633,7 +2647,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
         if (element.localVar != null) {
           for (int j = 0; j < i; j++) {
             if (elements.get(j).localVar == null && elements.get(j).semanticPredicate == null) {
-              throw addErrorAndAbortChecking(error(
+              throw addErrorAndStopChecking(error(
                   "Local variable declaration is not at the beginning of a block.",
                   element.location())
                   .locationDescription(element.localVar.location(),
@@ -2645,6 +2659,25 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
         }
       }
     });
+  }
+
+  /**
+   * Splits string literal elements of the passed alternatives element
+   * and recurses into any alternatives, option or repetition elements.
+   */
+  private void splitAsmStringLiteralsOfAlternatives(
+      @Nullable AsmGrammarAlternativesDefinition definition) {
+    if (definition == null) {
+      return;
+    }
+    definition.alternatives = definition.alternatives.stream()
+        .map(this::splitAsmStringLiterals).toList();
+
+    definition.alternatives.forEach(elements -> elements.forEach(element -> {
+      splitAsmStringLiteralsOfAlternatives(element.groupAlternatives);
+      splitAsmStringLiteralsOfAlternatives(element.optionAlternatives);
+      splitAsmStringLiteralsOfAlternatives(element.repetitionAlternatives);
+    }));
   }
 
   /**
@@ -2663,7 +2696,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
 
       var tokens = new AsmLexer(str.value).tokenize();
       if (tokens == null || tokens.isEmpty()) {
-        throw addErrorAndAbortChecking(
+        throw addErrorAndStopChecking(
             error("Invalid asm string literal", literal)
                 .locationDescription(literal,
                     "No assembly parser token can be derived for '%s'.", str.value).build());
@@ -2677,7 +2710,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
 
       // Throw error if there is attribute or type cast, but not exactly one token
       if (element.attribute != null || literal.asmTypeDefinition != null) {
-        throw addErrorAndAbortChecking(
+        throw addErrorAndStopChecking(
             error("Invalid asm string literal", literal)
                 .locationDescription(literal,
                     "'%s' is split into %d assembly parser tokens: %s.", str.value,
@@ -2727,12 +2760,12 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
           if (element.repetitionAlternatives != null) {
             attributesAssignedInParent = alreadyAssignedAttributes;
           }
-          check(element);
+          checkAsmDefinitionOrStop(element);
         }
 
         appendToAsmGroupType(element, groupSubtypeMap, alreadyAssignedAttributes);
       } else {
-        check(element);
+        checkAsmDefinitionOrStop(element);
       }
     }
 
@@ -2751,7 +2784,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
     if (element.attribute != null && !element.isAttributeLocalVar
         && !element.isWithinRepetitionBlock) {
       if (groupSubtypeMap.containsKey(element.attribute.name)) {
-        throw addErrorAndAbortChecking(error("Found multiple assignments to attribute.", element)
+        throw addErrorAndStopChecking(error("Found multiple assignments to attribute.", element)
             .description("Attribute `%s` has already been assigned to.",
                 element.attribute.name).build());
       }
@@ -2789,7 +2822,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
                                                              Map<String, AsmType> groupSubtypeMap,
                                                              String attributeToBeAdded) {
     if (groupSubtypeMap.containsKey(attributeToBeAdded)) {
-      throw addErrorAndAbortChecking(error("Found invalid attribute assignment.", element)
+      throw addErrorAndStopChecking(error("Found invalid attribute assignment.", element)
           .description(
               "Attribute %s assigned in this block is already assigned in enclosing block.",
               attributeToBeAdded)
@@ -2810,7 +2843,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
     }
 
     if (!allAlternativeType.equals(curAlternativeType)) {
-      throw addErrorAndAbortChecking(error(
+      throw addErrorAndStopChecking(error(
           "Found asm alternatives with differing AsmTypes.", definition.location())
           .note("All alternatives must resolve to the same AsmType.")
           .locationDescription(allAlternativeTypeElement,
@@ -2825,7 +2858,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
   public Void visit(AsmGrammarElementDefinition definition) {
 
     if (definition.localVar != null) {
-      check(definition.localVar);
+      checkAsmDefinitionOrStop(definition.localVar);
       definition.asmType = definition.localVar.asmType;
     }
 
@@ -2834,18 +2867,18 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
     visitGroupAlternatives(definition);
 
     if (definition.optionAlternatives != null) {
-      check(definition.optionAlternatives);
+      checkAsmDefinitionOrStop(definition.optionAlternatives);
       definition.asmType = definition.optionAlternatives.asmType;
     }
     if (definition.repetitionAlternatives != null) {
-      check(definition.repetitionAlternatives);
+      checkAsmDefinitionOrStop(definition.repetitionAlternatives);
       definition.asmType = definition.repetitionAlternatives.asmType;
     }
 
     if (definition.semanticPredicate != null) {
       check(definition.semanticPredicate);
       if (definition.semanticPredicate.type != Type.bool()) {
-        throw addErrorAndAbortChecking(
+        throw addErrorAndStopChecking(
             error("Semantic predicate expression does not evaluate to Boolean.",
                 definition.semanticPredicate).build());
       }
@@ -2863,7 +2896,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
       return;
     }
 
-    check(definition.asmLiteral);
+    checkAsmDefinitionOrStop(definition.asmLiteral);
     if (definition.asmLiteral.asmType == null) {
       throw buildIllegalStateException(definition, "AsmType of asm literal could not be resolved.");
     }
@@ -2875,7 +2908,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
       return;
     }
 
-    check(definition.groupAlternatives);
+    checkAsmDefinitionOrStop(definition.groupAlternatives);
     if (definition.groupAsmTypeDefinition == null) {
       definition.asmType = definition.groupAlternatives.asmType;
       return;
@@ -2907,7 +2940,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
       requireNonNull(definition.asmType);
       requireNonNull(localVarDefinition.asmType);
       if (localVarDefinition.asmType != definition.asmType) {
-        throw addErrorAndAbortChecking(error("Type Mismatch", definition)
+        throw addErrorAndStopChecking(error("Type Mismatch", definition)
             .locationDescription(localVarDefinition, "Local variable `%s` is "
                     + "defined with AsmType `%s`.",
                 definition.attribute.name, localVarDefinition.asmType)
@@ -2922,21 +2955,21 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
   private void validateAttributeAsmType(AsmGrammarElementDefinition definition) {
     if (definition.attribute != null && !definition.isAttributeLocalVar) {
       if (!definition.isWithinRepetitionBlock && definition.isPlusEqualsAttributeAssign) {
-        throw addErrorAndAbortChecking(
+        throw addErrorAndStopChecking(
             error("'+=' assignments are only allowed inside of repetition blocks.",
                 definition.location()).build());
       }
 
       if (definition.isWithinRepetitionBlock) {
         if (!definition.isPlusEqualsAttributeAssign) {
-          throw addErrorAndAbortChecking(
+          throw addErrorAndStopChecking(
               error("Only '+=' assignments are allowed in repetition blocks.",
                   definition.location()).build());
         }
 
         var parentAttributeElement = attributesAssignedInParent.get(definition.attribute.name);
         if (parentAttributeElement == null || parentAttributeElement.asmType == null) {
-          throw addErrorAndAbortChecking(error(
+          throw addErrorAndStopChecking(error(
               "'%s' does not exist in the surrounding block."
                   .formatted(definition.attribute.name), definition.location())
               .note("'+=' assignments have to reference an attribute in the surrounding block.")
@@ -2949,7 +2982,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
         }
 
         if (!definition.asmType.canBeCastTo(parentAttributeElement.asmType)) {
-          throw addErrorAndAbortChecking(error(
+          throw addErrorAndStopChecking(error(
               "Element of AsmType %s cannot be '+=' assigned to attribute %s of AsmType %s."
                   .formatted(definition.asmType, definition.attribute.name,
                       parentAttributeElement.asmType), definition.location())
@@ -2989,7 +3022,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
     } else if (invocationSymbolOrigin instanceof FunctionDefinition function) {
       visitAsmFunctionInvocation(definition, function);
     } else {
-      throw addErrorAndAbortChecking(
+      throw addErrorAndStopChecking(
           error(("Symbol %s used in grammar rule does not reference a grammar rule "
               + "/ function / local variable.").formatted(definition.id.name), definition)
               .locationDescription(invocationSymbolOrigin, "Symbol %s is defined here.",
@@ -3016,7 +3049,13 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
   private void visitAsmRuleInvocation(AsmGrammarLiteralDefinition enclosingAsmLiteral,
                                       AsmGrammarRuleDefinition invokedRule) {
     if (invokedRule.asmType == null) {
-      check(invokedRule);
+      if (asmRuleInvocationChain.contains(invokedRule.identifier().name)) {
+        var cycle =
+            String.join(" -> ", asmRuleInvocationChain) + " -> " + invokedRule.identifier().name;
+        throw addErrorAndStopChecking(error("Found a cycle in grammar rules: %s.".formatted(cycle),
+            enclosingAsmLiteral.location()).build());
+      }
+      checkAsmDefinitionOrStop(invokedRule);
     }
 
     if (invokedRule.asmType == null) {
@@ -3030,12 +3069,12 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
   private void visitAsmLocalVarUsage(AsmGrammarLiteralDefinition enclosingAsmLiteral,
                                      AsmGrammarLocalVarDefinition localVar) {
     if (!enclosingAsmLiteral.parameters.isEmpty()) {
-      throw addErrorAndAbortChecking(error("Local variable with parameters.", enclosingAsmLiteral)
+      throw addErrorAndStopChecking(error("Local variable with parameters.", enclosingAsmLiteral)
           .note("Usage of a local variable cannot have parameters.").build());
     }
 
     if (localVar.asmType == null) {
-      check(localVar);
+      checkAsmDefinitionOrStop(localVar);
     }
 
     if (localVar.asmType == null) {
@@ -3048,10 +3087,10 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
 
   private void visitAsmFunctionInvocation(AsmGrammarLiteralDefinition enclosingAsmLiteral,
                                           FunctionDefinition function) {
-    check(function);
+    checkAsmDefinitionOrStop(function);
 
     if (enclosingAsmLiteral.parameters.size() != function.params.size()) {
-      throw addErrorAndAbortChecking(error("Arguments Mismatch", enclosingAsmLiteral)
+      throw addErrorAndStopChecking(error("Arguments Mismatch", enclosingAsmLiteral)
           .locationDescription(function, "Expected %d arguments.", function.params.size())
           .locationDescription(enclosingAsmLiteral, "But got %d arguments.",
               enclosingAsmLiteral.parameters.size())
@@ -3060,14 +3099,14 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
 
     for (int i = 0; i < enclosingAsmLiteral.parameters.size(); i++) {
       var asmParam = enclosingAsmLiteral.parameters.get(i);
-      check(asmParam);
+      checkAsmDefinitionOrStop(asmParam);
       requireNonNull(asmParam.asmType);
 
       var argumentType = function.params.get(i).typeLiteral.type;
       requireNonNull(argumentType);
 
       if (!canImplicitCast(asmParam.asmType.toOperationalType(), argumentType)) {
-        throw addErrorAndAbortChecking(
+        throw addErrorAndStopChecking(
             error("Type Mismatch in function argument", enclosingAsmLiteral)
                 .locationDescription(function.params.get(i), "Expected `%s`.", argumentType)
                 .locationDescription(asmParam, "Got `%s` (from `%s`).",
@@ -3112,14 +3151,14 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
         definition.asmType =
             getAsmTypeFromAsmTypeDefinition(definition.asmLiteral.asmTypeDefinition);
       } else {
-        throw addErrorAndAbortChecking(error("Local variable without AsmType", definition)
+        throw addErrorAndStopChecking(error("Local variable without AsmType", definition)
             .note("Local variables declarations with value 'null' must have an AsmType.")
             .build());
       }
       return null;
     }
 
-    check(definition.asmLiteral);
+    checkAsmDefinitionOrStop(definition.asmLiteral);
     definition.asmType = definition.asmLiteral.asmType;
     return null;
   }
