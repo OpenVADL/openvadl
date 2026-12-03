@@ -51,22 +51,36 @@ public class AsmLL1Checker {
   @Nullable
   AsmGrammarRuleDefinition currentRule;
 
+  // True if some rules failed typechecking, Follow sets may then be incomplete,
+  // so checks that report the absence of a conflict are skipped to avoid false positives.
+  private boolean isPartialGrammar = false;
+
   /**
    * Verify that the assembly grammar is LL(1) compliant
    * or any conflicts are resolved by semantic predicates.
    *
-   * @param rules grammar rules to verify
-   * @throws Diagnostic if there are unresolved LL(1) conflicts or misplaced semantic predicates
+   * @param rules            grammar rules to verify
+   * @param isPartialGrammar whether {@code rules} is only a subset of the grammar
+   * @return diagnostics for unresolved LL(1) conflicts or misplaced semantic predicates,
+   *         at most one per rule
    */
-  public void verify(List<AsmGrammarRuleDefinition> rules) {
+  public List<Diagnostic> verify(List<AsmGrammarRuleDefinition> rules,
+                                 boolean isPartialGrammar) {
+    this.isPartialGrammar = isPartialGrammar;
     followSetSetComputer.computeFollowSets(rules);
 
+    var diagnostics = new ArrayList<Diagnostic>();
     for (var rule : rules) {
       if (!rule.isTerminalRule && !rule.isBuiltinRule) {
         currentRule = rule;
-        verifyAlternatives(rule.alternatives, false);
+        try {
+          verifyAlternatives(rule.alternatives, false);
+        } catch (Diagnostic diagnostic) {
+          diagnostics.add(diagnostic);
+        }
       }
     }
+    return diagnostics;
   }
 
   private void verifyAlternatives(AsmGrammarAlternativesDefinition entity,
@@ -93,7 +107,8 @@ public class AsmLL1Checker {
               .note("This semantic predicate will never be evaluated."
                   + "Place it at previous conflicting alternative.").build();
         }
-        if (getOverlappingTokens(allAlternativesTokens, expected).isEmpty()) {
+        if (!isPartialGrammar
+            && getOverlappingTokens(allAlternativesTokens, expected).isEmpty()) {
           throw error("Misplaced semantic predicate.", firstElement)
               .note("There is no LL(1) conflict here.").build();
         }
@@ -163,7 +178,7 @@ public class AsmLL1Checker {
       var firstElement = alternatives.alternatives.get(0).get(0);
       if (firstElement.semanticPredicate != null) {
 
-        if (getOverlappingTokens(expected, expectedTokensAfter).isEmpty()) {
+        if (!isPartialGrammar && getOverlappingTokens(expected, expectedTokensAfter).isEmpty()) {
           throw error("Misplaced semantic predicate.", firstElement)
               .note("There is no LL(1) conflict here.").build();
         }
@@ -342,7 +357,7 @@ class FirstSetComputer implements AsmGrammarEntityVisitor<Set<AsmToken>> {
 
     if (entity.stringLiteral != null) {
       var stringValue = ((StringLiteral) entity.stringLiteral).value;
-      return new HashSet<>(List.of(new AsmToken(inferTerminalRule(stringValue), stringValue)));
+      return Set.of(new AsmToken(inferTerminalRule(stringValue), stringValue));
     }
 
     Objects.requireNonNull(entity.id);
@@ -414,7 +429,8 @@ class FirstSetComputer implements AsmGrammarEntityVisitor<Set<AsmToken>> {
     var inferredRule = AsmGrammarDefaultRules.getMatchingTerminalRule(value);
 
     if (inferredRule == null) {
-      throw new RuntimeException(
+      // Should not occur, since string literals are split into tokens in the TypeChecker.
+      throw new IllegalStateException(
           "Could not infer asm terminal rule for string literal: '%s'".formatted(value));
     }
 
