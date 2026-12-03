@@ -96,6 +96,36 @@ public class AsmLL1CheckerTest {
   }
 
   @Test
+  void conflictsInMultipleRulesAreAllReported() {
+    hasToWork();
+    var prog = """
+          grammar = {
+            RuleA : "B" | "B" ;
+            RuleB : Integer | Integer ;
+          }
+        """;
+    var ast = Assertions.assertDoesNotThrow(
+        () -> Frontend.parseToNameResolvedAst(inputWrappedByValidAsmDescription(prog)), "Cannot parse input");
+    var diags = Assertions.assertThrows(DiagnosticList.class, () -> TypeChecker.verify(ast));
+    Assertions.assertEquals(2, diags.items.size());
+  }
+
+  @Test
+  void conflictsAreReportedTogetherWithTypeErrors() {
+    hasToWork();
+    var prog = """
+          grammar = {
+            RuleA : "B" | "B" ;
+            RuleB @operand : Integer @instruction ;
+          }
+        """;
+    var ast = Assertions.assertDoesNotThrow(
+        () -> Frontend.parseToNameResolvedAst(inputWrappedByValidAsmDescription(prog)), "Cannot parse input");
+    var diags = Assertions.assertThrows(DiagnosticList.class, () -> TypeChecker.verify(ast));
+    Assertions.assertEquals(2, diags.items.size());
+  }
+
+  @Test
   void ruleIsStartOfMultipleAlternatives() {
     hasToWork();
     var prog = """

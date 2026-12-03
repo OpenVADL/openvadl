@@ -548,6 +548,60 @@ public class TypecheckerAsmTest {
   }
 
   @Test
+  void invalidAsmCastIsReportedAsDiagnostic() {
+    var prog = """
+          grammar = {
+            A @operand : Integer @instruction ;
+          }
+        """;
+    var ast = Assertions.assertDoesNotThrow(
+        () -> Frontend.parseToNameResolvedAst(inputWrappedByValidAsmDescription(prog)),
+        "Cannot parse input");
+
+    var diagnostics = Assertions.assertThrows(DiagnosticList.class, () -> TypeChecker.verify(ast));
+    Assertions.assertEquals(1, diagnostics.items.size());
+  }
+
+  @Test
+  void errorsInMultipleRulesAreAllReported() {
+    var prog = """
+          grammar = {
+            A @operand :
+              Integer @string
+            ;
+            B @operand :
+              attr += Integer
+            ;
+          }
+        """;
+    var ast = Assertions.assertDoesNotThrow(
+        () -> Frontend.parseToNameResolvedAst(inputWrappedByValidAsmDescription(prog)),
+        "Cannot parse input");
+
+    var diagnostics = Assertions.assertThrows(DiagnosticList.class, () -> TypeChecker.verify(ast));
+    Assertions.assertEquals(2, diagnostics.items.size());
+  }
+
+  @Test
+  void errorInInvokedRuleIsReportedOnce() {
+    var prog = """
+          grammar = {
+            A @operand :
+              attr += Integer
+            ;
+            B : A ;
+            C : A ;
+          }
+        """;
+    var ast = Assertions.assertDoesNotThrow(
+        () -> Frontend.parseToNameResolvedAst(inputWrappedByValidAsmDescription(prog)),
+        "Cannot parse input");
+
+    var diagnostics = Assertions.assertThrows(DiagnosticList.class, () -> TypeChecker.verify(ast));
+    Assertions.assertEquals(1, diagnostics.items.size());
+  }
+
+  @Test
   void invalidCycleWithBuiltinRules() {
     var prog = """
           grammar = {
