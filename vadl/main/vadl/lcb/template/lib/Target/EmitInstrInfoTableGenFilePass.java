@@ -258,7 +258,7 @@ public class EmitInstrInfoTableGenFilePass extends LcbTemplateRenderingPass {
         "register", z.register(),
         "resultType", z.resultType(),
         "subIdx", z.subIdx(),
-        "and", z.and(),
+        "andInstruction", z.and(),
         "upperBitsZero", z.upperBitsZero(),
         "mask", "0x" + Long.toHexString(z.mask()).toUpperCase());
   }
@@ -268,8 +268,8 @@ public class EmitInstrInfoTableGenFilePass extends LcbTemplateRenderingPass {
         "register", s.register(),
         "resultType", s.resultType(),
         "subIdx", s.subIdx(),
-        "asr", s.asr(),
-        "sll", s.sll(),
+        "sraInstruction", s.sra(),
+        "sllInstruction", s.sll(),
         "shiftAmount", s.shiftAmount());
   }
 

@@ -240,12 +240,12 @@ def : Pat<([(${ext.resultType})] (anyext [(${ext.register})]:$rd)), (INSERT_SUBR
 def : Pat<([(${ext.resultType})] (zext [(${ext.register})]:$rd)), (SUBREG_TO_REG ([(${ext.resultType})] 0), [(${ext.register})]:$rd, [(${ext.subIdx})])>;
 [/]
 [# th:unless="${ext.upperBitsZero}"]
-def : Pat<([(${ext.resultType})] (zext [(${ext.register})]:$rd)), ([(${ext.and})] (INSERT_SUBREG ([(${ext.resultType})] (IMPLICIT_DEF)), [(${ext.register})]:$rd, [(${ext.subIdx})]), ([($(ext.resultType))] [(${ext.mask})]))>;
+def : Pat<([(${ext.resultType})] (zext [(${ext.register})]:$rd)), ([(${ext.andInstruction})] (INSERT_SUBREG ([(${ext.resultType})] (IMPLICIT_DEF)), [(${ext.register})]:$rd, [(${ext.subIdx})]), ([(${ext.resultType})] [(${ext.mask})]))>;
 [/]
 [/]
 
 [# th:each="ext : ${registerSignExtensions}"]
-def : Pat<([(${ext.resultType})] (sext [(${ext.register})]:$rd)), ([(${ext.asr})] ([(${ext.sll})] (INSERT_SUBREG ([(${ext.resultType})] (IMPLICIT_DEF)), [(${ext.register})]:$rd, [(${ext.subIdx})]), ([(${ext.resultType})] [(${ext.shiftAmount})])), ([(${ext.resultType})] [(${ext.shiftAmount})]))>;
+def : Pat<([(${ext.resultType})] (sext [(${ext.register})]:$rd)), ([(${ext.sraInstruction})] ([(${ext.sllInstruction})] (INSERT_SUBREG ([(${ext.resultType})] (IMPLICIT_DEF)), [(${ext.register})]:$rd, [(${ext.subIdx})]), ([(${ext.resultType})] [(${ext.shiftAmount})])), ([(${ext.resultType})] [(${ext.shiftAmount})]))>;
 [/]
 
 
