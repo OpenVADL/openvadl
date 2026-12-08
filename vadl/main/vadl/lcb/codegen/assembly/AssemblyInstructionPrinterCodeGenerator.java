@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText : © 2025 TU Wien <vadl@tuwien.ac.at>
+// SPDX-FileCopyrightText : © 2025-2026 TU Wien <vadl@tuwien.ac.at>
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // This program is free software: you can redistribute it and/or modify
@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package vadl.lcb.codegen.assembly;
+
+import static vadl.utils.GraphUtils.getSingleNode;
 
 import java.util.stream.Collectors;
 import vadl.cppCodeGen.model.CppFunctionCode;
@@ -55,9 +57,7 @@ public class AssemblyInstructionPrinterCodeGenerator {
     var handler2 =
         new AssemblyInstructionPrinterLabelHandler(passResults, instruction, tableGenInstruction);
 
-    var returnNodes =
-        instruction.assembly().function().behavior().getNodes(ReturnNode.class).toList();
-    var returnNode = returnNodes.getFirst();
+    var returnNode = getSingleNode(instruction.assembly().function().behavior(), ReturnNode.class);
 
     AssemblyInstructionPrinterImmediateHandlerDispatcher.dispatch(handler, handler.ctx(),
         returnNode);

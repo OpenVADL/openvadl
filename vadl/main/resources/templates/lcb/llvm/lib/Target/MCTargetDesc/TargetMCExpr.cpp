@@ -66,7 +66,7 @@ std::string [(${namespace})]MCExpr::format(uint8_t Radix, const MCAsmInfo *MAI) 
 
     if (evaluateAsConstant(Res))
     {
-        return AsmUtils::formatImm(Res, Radix, MAI);
+        return AsmUtils::formatImm(Res, Radix);
     }
 
     std::string subexpr = AsmUtils::formatExpr(Expr, Radix, MAI);

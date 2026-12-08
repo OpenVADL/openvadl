@@ -25,10 +25,10 @@ namespace llvm
             static std::optional<AsmToken::TokenKind> stringToAsmTokenKind(StringRef kindName);
             static std::string formatImm(MCOperandWrapper Op, uint8_t Radix, const MCAsmInfo *MAI);
             static std::string formatImm(MCOperand Op, uint8_t Radix, const MCAsmInfo *MAI);
-            static std::string formatImm(int64_t value, uint8_t Radix, const MCAsmInfo *MAI);
+            static std::string formatImm(int64_t value, uint8_t Radix);
             static std::string formatImm(MCOperandWrapper Op, uint8_t Radix, const MCAsmInfo *MAI, unsigned SignedWidth);
             static std::string formatImm(MCOperand Op, uint8_t Radix, const MCAsmInfo *MAI, unsigned SignedWidth);
-            static std::string formatImm(int64_t value, uint8_t Radix, const MCAsmInfo *MAI, unsigned SignedWidth);
+            static std::string formatImm(int64_t value, uint8_t Radix, unsigned SignedWidth);
             static std::string formatExpr(const MCExpr *Expr, uint8_t Radix, const MCAsmInfo *MAI);
             static std::string FormatModifierString(const [(${namespace})]MCExpr::VariantKind VariantKind);
             static std::string FormatModifier(const [(${namespace})]MCExpr::VariantKind VariantKind);
