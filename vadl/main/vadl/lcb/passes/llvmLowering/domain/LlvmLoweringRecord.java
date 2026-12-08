@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText : © 2025 TU Wien <vadl@tuwien.ac.at>
+// SPDX-FileCopyrightText : © 2025-2026 TU Wien <vadl@tuwien.ac.at>
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // This program is free software: you can redistribute it and/or modify
@@ -21,7 +21,6 @@ import java.util.Collections;
 import java.util.List;
 import vadl.lcb.passes.llvmLowering.LlvmLoweringPass;
 import vadl.lcb.passes.llvmLowering.strategies.LlvmInstructionLoweringStrategy;
-import vadl.lcb.passes.llvmLowering.tablegen.model.TableGenInstAlias;
 import vadl.lcb.passes.llvmLowering.tablegen.model.TableGenInstructionConstraint;
 import vadl.lcb.passes.llvmLowering.tablegen.model.TableGenPattern;
 import vadl.viam.CompilerInstruction;
@@ -107,26 +106,17 @@ public abstract class LlvmLoweringRecord {
    * Represents a {@link LlvmLoweringRecord} for {@link PseudoInstruction}.
    */
   public static class Pseudo extends LlvmLoweringRecord {
-    private final List<TableGenInstAlias> instAliases;
-
     /**
      * Constructor.
      */
     public Pseudo(LlvmLoweringPass.BaseInstructionInfo info,
-                  List<TableGenPattern> patterns,
-                  List<TableGenInstAlias> instAliases
-    ) {
+                  List<TableGenPattern> patterns) {
       super(info, patterns);
-      this.instAliases = instAliases;
-    }
-
-    public List<TableGenInstAlias> instAliases() {
-      return instAliases;
     }
 
     @Override
     public LlvmLoweringRecord withInfo(LlvmLoweringPass.BaseInstructionInfo baseInstructionInfo) {
-      return new Pseudo(baseInstructionInfo, patterns(), instAliases);
+      return new Pseudo(baseInstructionInfo, patterns());
     }
   }
 

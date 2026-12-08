@@ -41,11 +41,9 @@ import vadl.lcb.passes.llvmLowering.GenerateTableGenAbiSequenceInstructionRecord
 import vadl.lcb.passes.llvmLowering.GenerateTableGenMachineInstructionRecordPass;
 import vadl.lcb.passes.llvmLowering.GenerateTableGenPseudoInstructionRecordPass;
 import vadl.lcb.passes.llvmLowering.GenerateTableGenRegistersPass;
-import vadl.lcb.passes.llvmLowering.LlvmLoweringPass;
 import vadl.lcb.passes.llvmLowering.compensation.CompensationPatternPass;
 import vadl.lcb.passes.llvmLowering.immediates.GenerateTableGenImmediateRecordPass;
 import vadl.lcb.passes.llvmLowering.tablegen.lowering.TableGenImmediateOperandRenderer;
-import vadl.lcb.passes.llvmLowering.tablegen.lowering.TableGenInstAliasRenderer;
 import vadl.lcb.passes.llvmLowering.tablegen.lowering.TableGenInstructionPatternRenderer;
 import vadl.lcb.passes.llvmLowering.tablegen.lowering.TableGenInstructionRenderer;
 import vadl.lcb.passes.llvmLowering.tablegen.lowering.TableGenPseudoInstExpansionRenderer;
@@ -94,9 +92,6 @@ public class EmitInstrInfoTableGenFilePass extends LcbTemplateRenderingPass {
         (Abi) specification.definitions().filter(x -> x instanceof Abi).findFirst().get();
     var tableGenMachineRecords = (List<TableGenMachineInstruction>) passResults.lastResultOf(
         GenerateTableGenMachineInstructionRecordPass.class);
-    var llvmLoweringPassResults =
-        (LlvmLoweringPass.LlvmLoweringPassResult) passResults.lastResultOf(
-            LlvmLoweringPass.class);
     var labelledMachineInstructions = ((IsaMachineInstructionMatchingPass.Result)
         passResults.lastResultOf(IsaMachineInstructionMatchingPass.class)).labels();
     var tableGenPseudoRecords = (List<TableGenPseudoInstruction>) passResults.lastResultOf(
@@ -139,14 +134,6 @@ public class EmitInstrInfoTableGenFilePass extends LcbTemplateRenderingPass {
     var renderedTableGenCompilerInstructionsRecords = tableGenConstMatRecords
         .stream()
         .map(TableGenInstructionRenderer::lower)
-        .toList();
-
-    var renderedTableGenInstAliases = llvmLoweringPassResults
-        .pseudoInstructionRecords()
-        .values()
-        .stream()
-        .map(TableGenInstAliasRenderer::lower)
-        .sorted() // just that we have always the same output
         .toList();
 
     var pseudoExpansionPatterns = tableGenMachineRecords
@@ -229,7 +216,6 @@ public class EmitInstrInfoTableGenFilePass extends LcbTemplateRenderingPass {
     map.put("instructions", renderedTableGenMachineRecords);
     map.put("pseudos", renderedTableGenPseudoRecords);
     map.put("compiler", renderedTableGenCompilerInstructionsRecords);
-    map.put("instAliases", renderedTableGenInstAliases);
     map.put("patterns", renderedPatterns);
     map.put("registerFiles", registerFilesPrintable);
     map.put("returnInstruction", abi.returnSequence().identifier().simpleName());

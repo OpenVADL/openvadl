@@ -243,10 +243,6 @@ def : Pat<([(${ext.resultType})] (anyext [(${ext.register})]:$rd)), (INSERT_SUBR
 [(${comp})]
 [/]
 
-[# th:each="instAlias : ${instAliases}" ]
-[(${instAlias})]
-[/]
-
 [# th:each="pattern : ${patterns}" ]
 [(${pattern})]
 [/]
