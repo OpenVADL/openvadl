@@ -89,20 +89,20 @@ instruction set architecture QDSP6 =
   // R1:0, R3:2, ... R29:28, R31:30
   // C1:0, C3:2, ... C29:28, C31:30
 
-  function AsmR (reg: Index) -> String = ("R", decimal(reg))
-  function AsmRR(reg: Index) -> String = ("R", decimal(reg+1), ":", decimal(reg))
-  function AsmC (reg: Index) -> String = ("C", decimal(reg))
-  function AsmCC(reg: Index) -> String = ("C", decimal(reg+1), ":", decimal(reg))
-  function AsmP (reg: PredicateIndex) -> String = ("P", decimal(reg))
-  function AsmImmU(v: UWord) -> String = ("#", decimal(v), ")")
-  function AsmImmUX(v: UWord) -> String = ("##", decimal(v), ")")
-  function AsmImmS(v: SWord) -> String = ("#", decimal(v), ")")
-  function AsmImmSX(v: SWord) -> String = ("##", decimal(v), ")")
-  function AsmImmextS(v: Word) -> String = ("immext(#", decimal(v), ")")
-  function AsmImmextU(v: Word) -> String = ("immext(#", decimal(v), ")")
-  function AsmAddrAbsSet (reg: Index, imm6: UInt<6>) -> String = ("(",AsmR(reg),"=#",decimal(imm6),")")
-  function AsmAddrGPRel  (imm16: UInt<16>) -> String = ("(gp+#",decimal(imm16),")")
-  function AsmAddrRegRel (reg: Index, imm11: SInt<11>) -> String = ("(",AsmR(reg),"+#",decimal(imm11),")")
+  function AsmR (reg: Index) -> String = ("R", sdec(reg))
+  function AsmRR(reg: Index) -> String = ("R", sdec(reg+1), ":", sdec(reg))
+  function AsmC (reg: Index) -> String = ("C", sdec(reg))
+  function AsmCC(reg: Index) -> String = ("C", sdec(reg+1), ":", sdec(reg))
+  function AsmP (reg: PredicateIndex) -> String = ("P", sdec(reg))
+  function AsmImmU(v: UWord) -> String = ("#", sdec(v), ")")
+  function AsmImmUX(v: UWord) -> String = ("##", sdec(v), ")")
+  function AsmImmS(v: SWord) -> String = ("#", sdec(v), ")")
+  function AsmImmSX(v: SWord) -> String = ("##", sdec(v), ")")
+  function AsmImmextS(v: Word) -> String = ("immext(#", sdec(v), ")")
+  function AsmImmextU(v: Word) -> String = ("immext(#", sdec(v), ")")
+  function AsmAddrAbsSet (reg: Index, imm6: UInt<6>) -> String = ("(",AsmR(reg),"=#",sdec(imm6),")")
+  function AsmAddrGPRel  (imm16: UInt<16>) -> String = ("(gp+#",sdec(imm16),")")
+  function AsmAddrRegRel (reg: Index, imm11: SInt<11>) -> String = ("(",AsmR(reg),"+#",sdec(imm11),")")
   function AsmPred (reg: PredicateIndex, neg: Bool, dotnew: Bool) -> String =
     ("if(",
       (if neg then "!" as String else "" as String),
@@ -239,10 +239,10 @@ instruction set architecture QDSP6 =
     assembly $name = ($asmprefix, AsmR($dst), $asmpostfix, " = ", $asm)
   }
 
-  $TransferBase( TransferImmLow ; TransferImmHalfFormat; rs=0b0, majop=0b001, minop=0b1  ; ""              ; ".L"; x5; (R(x5) & 0xFFFF0000) | (immU as UInt<32>);            ("#", decimal(immU)))
-  $TransferBase( TransferImmHigh; TransferImmHalfFormat; rs=0b0, majop=0b010, minop=0b1  ; ""              ; ".H"; x5; (R(x5) & 0x0000FFFF) | ((immU as UInt<32>) << 16);    ("#", decimal(immU)))
-  $TransferBase( TransferImm    ; TransferImmFormat    ; rs=0b1, majop=0b000             ; ""              ; ""  ; d5; immS;                                                 ("#", decimal(immS)))
-  $TransferBase( TransferImmX   ; TransferImmXFormat   ; rs=0b1, majop=0b000, iclassX=0  ; AsmImmextU(immX as Word); ""  ; d5; immS;                                                 ("#", decimal(immS)))
+  $TransferBase( TransferImmLow ; TransferImmHalfFormat; rs=0b0, majop=0b001, minop=0b1  ; ""              ; ".L"; x5; (R(x5) & 0xFFFF0000) | (immU as UInt<32>);            ("#", sdec(immU)))
+  $TransferBase( TransferImmHigh; TransferImmHalfFormat; rs=0b0, majop=0b010, minop=0b1  ; ""              ; ".H"; x5; (R(x5) & 0x0000FFFF) | ((immU as UInt<32>) << 16);    ("#", sdec(immU)))
+  $TransferBase( TransferImm    ; TransferImmFormat    ; rs=0b1, majop=0b000             ; ""              ; ""  ; d5; immS;                                                 ("#", sdec(immS)))
+  $TransferBase( TransferImmX   ; TransferImmXFormat   ; rs=0b1, majop=0b000, iclassX=0  ; AsmImmextU(immX as Word); ""  ; d5; immS;                                                 ("#", sdec(immS)))
   $TransferBase( TransferReg    ; StandardFormat       ; c=0b0, majop=0b0000, minop=0b011; ""              ; ""  ; d5; R(s5);                                                AsmR(s5))
 
   format AddImmFormat : Word =
@@ -282,11 +282,11 @@ instruction set architecture QDSP6 =
     assembly $name = (AsmR(d5), " = ", AsStr(op), "(", $asm, ")")
   }
 
-  $ALUBase ( AddImm    ; AddImmFormat ; iclass=0b1011                               ; add   ; R(s5); extendS(imm as SWord) ; (AsmR(s5),",#",decimal(imm)) )
+  $ALUBase ( AddImm    ; AddImmFormat ; iclass=0b1011                               ; add   ; R(s5); extendS(imm as SWord) ; (AsmR(s5),",#",sdec(imm)) )
   $ALUBase ( AddReg    ; ALURegFormat ; iclass=0b1111, p=0, majop=0b011, minop=0b000; add   ; R(s5); R(t5)        ; (AsmR(s5),"," ,AsmR(t5))     )
   // TODO @nmischkulnig missing builtin VADL::satadd
   // $AddBase ( AddRegSat ; ALURegFormat ; iclass=0b1111, p=0, majop=0b110, minop=0b010; satadd; R(s5)         ; R(t5); (AsmR(s5),",#",AsmR(t5))     )
-  $ALUBase ( SubImm    ; ALUImmFormat ; iclass=0b0111,      majop=0b0110, minop=0b01; sub   ; extendS(imm as SWord)  ; R(s5); (decimal(imm),",#",AsmR(s5)))
+  $ALUBase ( SubImm    ; ALUImmFormat ; iclass=0b0111,      majop=0b0110, minop=0b01; sub   ; extendS(imm as SWord)  ; R(s5); (sdec(imm),",#",AsmR(s5)))
   $ALUBase ( SubReg    ; ALURegFormat ; iclass=0b1111, p=0, majop=0b011, minop=0b001; sub   ; R(t5)         ; R(s5); (AsmR(t5),"," ,AsmR(s5))    )
   // TODO @nmischkulnig missing builtin VADL::satsub
   // $ALUBase ( SubRegSat ; ALURegFormat ; iclass=0b1111, p=0, majop=0b110, minop=0b110; satsub; R(t5)         ; R(s5); (AsmR(t5),"#", AsmR(s5))    )
@@ -296,8 +296,8 @@ instruction set architecture QDSP6 =
   $ALUBase( XorReg ; StandardFormat; iclass = 0b1111, majop = 0b0001, minop = 0b011 ; xor ;           R(s5)  ; R(t5)       ; (AsmR(s5),"," ,AsmR(t5)) )
   $ALUBase( AndNReg; StandardFormat; iclass = 0b1111, majop = 0b0001, minop = 0b100 ; and ; VADL::not(R(s5)) ; R(t5)       ; (AsmR(t5),",~",AsmR(s5)) )
   $ALUBase( OrNReg ; StandardFormat; iclass = 0b1111, majop = 0b0001, minop = 0b101 ; or  ; VADL::not(R(s5)) ; R(t5)       ; (AsmR(t5),",~",AsmR(s5)) )
-  $ALUBase( AndImm ; ALUImmFormat  ; iclass = 0b0111, majop = 0b0110, minop = 0b00  ; and ;           R(s5)  ; extendS(imm as SWord); (AsmR(s5),",#",decimal(imm)) )
-  $ALUBase( OrImm  ; ALUImmFormat  ; iclass = 0b0111, majop = 0b0110, minop = 0b10  ; or  ;           R(s5)  ; extendS(imm as SWord); (AsmR(s5),",#",decimal(imm)) )
+  $ALUBase( AndImm ; ALUImmFormat  ; iclass = 0b0111, majop = 0b0110, minop = 0b00  ; and ;           R(s5)  ; extendS(imm as SWord); (AsmR(s5),",#",sdec(imm)) )
+  $ALUBase( OrImm  ; ALUImmFormat  ; iclass = 0b0111, majop = 0b0110, minop = 0b10  ; or  ;           R(s5)  ; extendS(imm as SWord); (AsmR(s5),",#",sdec(imm)) )
 
   [ operation: ALU32 ]
   instruction Nop : StandardFormat = {}
@@ -358,13 +358,13 @@ instruction set architecture QDSP6 =
     assembly $name = (AsmP(d2), "=", $asm)
   }
 
-  $CmpBase( CmpImmEq  ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b00, neg = 0b0;  (R(s5) = extendS(immS)); ( "cmp.eq(" ,AsmR(s5),",#",decimal(immS),")") )
-  $CmpBase( CmpImmNeq ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b00, neg = 0b1; !(R(s5) = extendS(immS)); ("!cmp.eq(" ,AsmR(s5),",#",decimal(immS),")") )
-  $CmpBase( CmpImmGt  ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b01, neg = 0b0;  (R(s5) as SInt) > extendS(immS); ( "cmp.gt(" ,AsmR(s5),",#",decimal(immS),")") )
+  $CmpBase( CmpImmEq  ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b00, neg = 0b0;  (R(s5) = extendS(immS)); ( "cmp.eq(" ,AsmR(s5),",#",sdec(immS),")") )
+  $CmpBase( CmpImmNeq ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b00, neg = 0b1; !(R(s5) = extendS(immS)); ("!cmp.eq(" ,AsmR(s5),",#",sdec(immS),")") )
+  $CmpBase( CmpImmGt  ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b01, neg = 0b0;  (R(s5) as SInt) > extendS(immS); ( "cmp.gt(" ,AsmR(s5),",#",sdec(immS),")") )
   // TODO: Reenable this macro call
-  //$CmpBase( CmpImmLte ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b01, neg = 0b1; !(R(s5) as SInt) > extendS(immS); ("!cmp.gt(" ,AsmR(s5),",#",decimal(immS),")") )
-  $CmpBase( CmpImmGtu ; CmpImmUFormat; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b100, neg = 0b0; (R(s5) as UInt) > extendU(immU); ( "cmp.gtu(",AsmR(s5),",#",decimal(immU),")") )
-  $CmpBase( CmpImmLteu; CmpImmUFormat; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b100, neg = 0b1; (R(s5) as UInt) > extendU(immU); ("!cmp.gtu(",AsmR(s5),",#",decimal(immU),")") )
+  //$CmpBase( CmpImmLte ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b01, neg = 0b1; !(R(s5) as SInt) > extendS(immS); ("!cmp.gt(" ,AsmR(s5),",#",sdec(immS),")") )
+  $CmpBase( CmpImmGtu ; CmpImmUFormat; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b100, neg = 0b0; (R(s5) as UInt) > extendU(immU); ( "cmp.gtu(",AsmR(s5),",#",sdec(immU),")") )
+  $CmpBase( CmpImmLteu; CmpImmUFormat; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b100, neg = 0b1; (R(s5) as UInt) > extendU(immU); ("!cmp.gtu(",AsmR(s5),",#",sdec(immU),")") )
 
   $CmpBase( CmpRegEq  ; CmpRegFormat; iclass = 0b1111, p=0, majop = 0b010, minop = 0b00, neg = 0b0;  (R(s5) = R(t5)); ( "cmp.eq(" ,AsmR(s5),",",AsmR(t5),")") )
   $CmpBase( CmpRegNeq ; CmpRegFormat; iclass = 0b1111, p=0, majop = 0b010, minop = 0b00, neg = 0b1; !(R(s5) = R(t5)); ("!cmp.eq(" ,AsmR(s5),",",AsmR(t5),")") )
@@ -430,10 +430,10 @@ instruction set architecture QDSP6 =
     assembly $name = (AsmRR(d5), "=combine(", $asm, ")")
   }
 
-  $CombineDoubleBase( CombineDoubleRegImm; CombineRegImmFormat; iclass=0b0111, rs=0, majop=0b011, minop=0b00, op=1; R(rs); extendS(immS); (AsmR(rs as Index),",#",decimal(immS)))
-  $CombineDoubleBase( CombineDoubleImmReg; CombineRegImmFormat; iclass=0b0111, rs=0, majop=0b011, minop=0b01, op=1; extendS(immS); R(rs); ("#",decimal(immS),",",AsmR(rs as Index)))
-  $CombineDoubleBase( CombineDoubleImmSS ; CombineImmFormat   ; iclass=0b0111, rs=1, majop=0b100, minop=0b0 ; extendS(immhighS); immlowS; ("#",decimal(immhighS),",#",decimal(immlowS)))
-  $CombineDoubleBase( CombineDoubleImmSU ; CombineImmFormat   ; iclass=0b0111, rs=1, majop=0b100, minop=0b1 ; extendS(immhighS); immlowU; ("#",decimal(immhighS),",#",decimal(immlowU)))
+  $CombineDoubleBase( CombineDoubleRegImm; CombineRegImmFormat; iclass=0b0111, rs=0, majop=0b011, minop=0b00, op=1; R(rs); extendS(immS); (AsmR(rs as Index),",#",sdec(immS)))
+  $CombineDoubleBase( CombineDoubleImmReg; CombineRegImmFormat; iclass=0b0111, rs=0, majop=0b011, minop=0b01, op=1; extendS(immS); R(rs); ("#",sdec(immS),",",AsmR(rs as Index)))
+  $CombineDoubleBase( CombineDoubleImmSS ; CombineImmFormat   ; iclass=0b0111, rs=1, majop=0b100, minop=0b0 ; extendS(immhighS); immlowS; ("#",sdec(immhighS),",#",sdec(immlowS)))
+  $CombineDoubleBase( CombineDoubleImmSU ; CombineImmFormat   ; iclass=0b0111, rs=1, majop=0b100, minop=0b1 ; extendS(immhighS); immlowU; ("#",sdec(immhighS),",#",sdec(immlowU)))
 
   $CombineWordBase  ( CombineWordRegHH   ; CombineRegWordFormat; iclass=0b1111, p=0, majop=0b011, minop=0b100 ; R(t5) >> 16; R(s5) >> 16; (AsmR(t5),".H,",AsmR(s5),".H"))
   $CombineWordBase  ( CombineWordRegHL   ; CombineRegWordFormat; iclass=0b1111, p=0, majop=0b011, minop=0b101 ; R(t5) >> 16; R(s5)      ; (AsmR(t5),".H,",AsmR(s5),".L"))
@@ -480,10 +480,10 @@ instruction set architecture QDSP6 =
     assembly $name = ($asmprefix, AsmR(d5), " = ", AsStr($op), "(", $asm, ")")
   }
 
-  $ALUPredBase( AddImmPredPos; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=0, dn=0; add; R(s5); extendS(immS as SWord); AsmPred(u2, false, false); (AsmR(s5),",#",decimal(immS));  testpred(u2))
-  // $ALUPredBase( AddImmPred; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=0, dn=1; add; R(s5); extendS(immS as SWord); AsmPred(u2, false, true ); (AsmR(s5),",#",decimal(immS));  testpred(u2))
-  $ALUPredBase( AddImmPredNeg; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=1, dn=0; add; R(s5); extendS(immS as SWord); AsmPred(u2, true , false); (AsmR(s5),",#",decimal(immS)); !testpred(u2))
-  // $ALUPredBase( AddImmPred; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=1, dn=1; add; R(s5); extendS(immS as SWord); AsmPred(u2, true , true ); (AsmR(s5),",#",decimal(immS)); !testpred(u2))
+  $ALUPredBase( AddImmPredPos; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=0, dn=0; add; R(s5); extendS(immS as SWord); AsmPred(u2, false, false); (AsmR(s5),",#",sdec(immS));  testpred(u2))
+  // $ALUPredBase( AddImmPred; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=0, dn=1; add; R(s5); extendS(immS as SWord); AsmPred(u2, false, true ); (AsmR(s5),",#",sdec(immS));  testpred(u2))
+  $ALUPredBase( AddImmPredNeg; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=1, dn=0; add; R(s5); extendS(immS as SWord); AsmPred(u2, true , false); (AsmR(s5),",#",sdec(immS)); !testpred(u2))
+  // $ALUPredBase( AddImmPred; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=1, dn=1; add; R(s5); extendS(immS as SWord); AsmPred(u2, true , true ); (AsmR(s5),",#",sdec(immS)); !testpred(u2))
 
   $ALUPredBase( AddRegPredPos; ALUPredRegFormat; iclass=0b1111, p=1, majop=0b011, minop=0b00, dn=0, ps=0; add; R(s5); R(t5); AsmPred(u2, false, false); (AsmR(s5),",",AsmR(t5));  testpred(u2))
   $ALUPredBase( AddRegPredNeg; ALUPredRegFormat; iclass=0b1111, p=1, majop=0b011, minop=0b00, dn=0, ps=1; add; R(s5); R(t5); AsmPred(u2, true , false); (AsmR(s5),",",AsmR(t5)); !testpred(u2))
@@ -684,7 +684,7 @@ instruction set architecture QDSP6 =
       }
     }
     encoding $name = { $encs }
-    assembly $name = ($asmprefix, "jump", $asmpostfix, " ", decimal(immS))
+    assembly $name = ($asmprefix, "jump", $asmpostfix, " ", sdec(immS))
   }
 
   $JumpImmBase( JumpImm         ; JumpImmFormat    ; iclass = 0b0101, op = 0b100; ""; ""; true )
@@ -718,7 +718,7 @@ instruction set architecture QDSP6 =
       }
     }
     encoding $name = { iclass = 0b0101, $encs }
-    assembly $name = ($asm, "call #", decimal(imm))
+    assembly $name = ($asm, "call #", sdec(imm))
   }
 
   // Hexagon V60/V61 Programmer's Reference Manual p. 238
@@ -789,7 +789,7 @@ instruction set architecture QDSP6 =
       }
     }
     encoding $name = { iclass=0b0001, neg=$neg, d1=$p, $encs }
-    assembly $name = (AsmP($p), "=", $asmPred, "; ", AsmPred($p, $neg, true), " jump:", $asmHint, " #", decimal(dispS))
+    assembly $name = (AsmP($p), "=", $asmPred, "; ", AsmPred($p, $neg, true), " jump:", $asmHint, " #", sdec(dispS))
   }
   model CmpJump ( name: Id, iformat: Id, encs: Encs, predEx: Ex, asmPred: Ex ) : IsaDefs = {
     $CmpJumpBase( AsId($name, "P0", "Pos", "NT"); $iformat; hint=0, $encs; 0; 0;  ($predEx); $asmPred; "nt" )
@@ -805,9 +805,9 @@ instruction set architecture QDSP6 =
   $CmpJump( CmpJumpEqMinus1; CmpJumpFormat   ; op=0b001100;  R(s5)          =  -1            ; ("cmp.eq(",AsmR(s5),"#-1)") )
   $CmpJump( CmpJumpGtMinus1; CmpJumpFormat   ; op=0b001101; (R(s5) as SInt) > (-1 as SWord)  ; ("cmp.gt(",AsmR(s5),"#-1)") )
   $CmpJump( CmpJumpTstBit0 ; CmpJumpFormat   ; op=0b001111; (R(s5) & 0b1)   = 1              ; ("tstbit(",AsmR(s5),"#0)") )
-  $CmpJump( CmpJumpEqImm   ; CmpJumpImmFormat; op=0b0000  ;  R(s5)          = immU           ; ("cmp.eq(",AsmR(s5),"#",decimal(immU),")") )
-  $CmpJump( CmpJumpGtImm   ; CmpJumpImmFormat; op=0b0001  ; (R(s5)(15..0) as UWord) > immU   ; ("cmp.gt(",AsmR(s5),"#",decimal(immU),")") )
-  $CmpJump( CmpJumpGtuImm  ; CmpJumpImmFormat; op=0b0010  ; (R(s5) as UInt) > immU           ; ("cmp.gtu(",AsmR(s5),"#",decimal(immU),")") )
+  $CmpJump( CmpJumpEqImm   ; CmpJumpImmFormat; op=0b0000  ;  R(s5)          = immU           ; ("cmp.eq(",AsmR(s5),"#",sdec(immU),")") )
+  $CmpJump( CmpJumpGtImm   ; CmpJumpImmFormat; op=0b0001  ; (R(s5)(15..0) as UWord) > immU   ; ("cmp.gt(",AsmR(s5),"#",sdec(immU),")") )
+  $CmpJump( CmpJumpGtuImm  ; CmpJumpImmFormat; op=0b0010  ; (R(s5) as UInt) > immU           ; ("cmp.gtu(",AsmR(s5),"#",sdec(immU),")") )
   $CmpJump( CmpJumpEqReg   ; CmpJumpRegFormat; op=0b01000 ;  R(s5)          = R(t5)          ; ("cmp.eq(",AsmR(s5),"",AsmR(t5),")") )
   $CmpJump( CmpJumpGtReg   ; CmpJumpRegFormat; op=0b01001 ; (R(s5) as SInt) > (R(t5) as SInt); ("cmp.gt(",AsmR(s5),"",AsmR(t5),")") )
   $CmpJump( CmpJumpGtuReg  ; CmpJumpRegFormat; op=0b01010 ; (R(s5)(15..0) as UWord) > R(t5)  ; ("cmp.gtu(",AsmR(s5),"",AsmR(t5),")") )
@@ -1031,7 +1031,7 @@ instruction set architecture QDSP6 =
       if $pred then MEM<$size>( R(s5) + scaledImmU(immOffsetU as SWord, $scale) ) := $imm
     }
     encoding $name = { iclass = 0b0011, type=MemoryAccessType::$type, $encs }
-    assembly $name = ($asmprefix,"(",AsmR(s5),"+#",decimal(scaledImmU(immOffsetU as SWord, $scale)),")", "=#", decimal($imm))
+    assembly $name = ($asmprefix,"(",AsmR(s5),"+#",sdec(scaledImmU(immOffsetU as SWord, $scale)),")", "=#", sdec($imm))
   }
 
   $StoreImmSizeBase( StoreImmByte ; StoreImmFormat ; Byte;            amode = 0b110 ; 1 ; 0; immS as SByte; "memb" ; true )
@@ -1103,7 +1103,7 @@ instruction set architecture QDSP6 =
       R(x5) := VADL::$op(immU, VADL::$shiftop(R(x5), shiftU) as UInt)
     }
     encoding $name = { iclass=0b1101, regtype=0b1110, $encs }
-    assembly $name = (AsmR(x5), " = ", AsStr($op), "(#", decimal(immU), AsStr($shiftop), "(", AsmR(x5), "#", decimal(shiftU), "))")
+    assembly $name = (AsmR(x5), " = ", AsStr($op), "(#", sdec(immU), AsStr($shiftop), "(", AsmR(x5), "#", sdec(shiftU), "))")
   }
 
   $ALUImmShifted ( AddImmAsl ; majop=0b010 ; add ; lsl )
@@ -1143,9 +1143,9 @@ instruction set architecture QDSP6 =
     encoding $name = { $encs }
     assembly $name = (AsmR(d5), " = ", $asmfunc, "(", AsmR(s5), ",", $asmRhs, ")")
   }
-  $BitOp( BitSetImm   ;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b000 ; R(s5) |          ((1 as Word) << imm) ; "setbit"    ; ("#",decimal(imm)) )
-  $BitOp( BitClrImm   ;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b001 ; R(s5) & VADL::not((1 as Word) << imm) ; "clrbit"    ; ("#",decimal(imm)) )
-  $BitOp( BitToggleImm;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b010 ; R(s5) ^          ((1 as Word) << imm) ; "togglebit" ; ("#",decimal(imm)) )
+  $BitOp( BitSetImm   ;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b000 ; R(s5) |          ((1 as Word) << imm) ; "setbit"    ; ("#",sdec(imm)) )
+  $BitOp( BitClrImm   ;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b001 ; R(s5) & VADL::not((1 as Word) << imm) ; "clrbit"    ; ("#",sdec(imm)) )
+  $BitOp( BitToggleImm;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b010 ; R(s5) ^          ((1 as Word) << imm) ; "togglebit" ; ("#",sdec(imm)) )
 
   // TODO @nmischkulnig: not entirely sure what they mean:
   // "If a register is used to indicate the bit position, and the value of the least-significant 7

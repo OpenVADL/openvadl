@@ -274,7 +274,7 @@ class MacroExpander
    *
    * <p>Example:
    * <pre>{@code
-   *  assembly One, Two, Three = (mnemonic, " ", decimal(field))
+   *  assembly One, Two, Three = (mnemonic, " ", sdec(field))
    * }</pre>
    * Assemblies like this will return now three assemblies where each one will only have one
    * target in the end.

@@ -875,7 +875,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' InstructionDefinition name: "ANDI"
@@ -924,7 +924,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' InstructionDefinition name: "ORI"
@@ -973,7 +973,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' InstructionDefinition name: "XORI"
@@ -1022,7 +1022,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' InstructionDefinition name: "SLTI"
@@ -1071,7 +1071,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' InstructionDefinition name: "SLTIU"
@@ -1120,7 +1120,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' InstructionDefinition name: "AUIPC"
@@ -1220,7 +1220,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -1270,7 +1270,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -1322,7 +1322,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -1374,7 +1374,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -1426,7 +1426,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -1476,7 +1476,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -1528,7 +1528,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -1580,7 +1580,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -1633,7 +1633,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "immS" type: null
 . : ' InstructionDefinition name: "BNE"
@@ -1680,7 +1680,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "immS" type: null
 . : ' InstructionDefinition name: "BGE"
@@ -1727,7 +1727,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "immS" type: null
 . : ' InstructionDefinition name: "BGEU"
@@ -1774,7 +1774,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "immS" type: null
 . : ' InstructionDefinition name: "BLT"
@@ -1821,7 +1821,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "immS" type: null
 . : ' InstructionDefinition name: "BLTU"
@@ -1868,7 +1868,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "immS" type: null
 . : ' InstructionDefinition name: "JAL"
@@ -1913,7 +1913,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "immS" type: null
 . : ' | . StringLiteral literal: "" ("") type: null
@@ -1965,7 +1965,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "immS" type: null
 . : ' | . GroupedExpr type: null
@@ -2094,7 +2094,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -2146,7 +2146,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -2198,7 +2198,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs2" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' | . StringLiteral literal: "(" ("(") type: null
@@ -2256,7 +2256,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "imm" type: null
 . : ' InstructionDefinition name: "SLLIW"
@@ -2308,7 +2308,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "shamt" type: null
 . : ' InstructionDefinition name: "SRLIW"
@@ -2360,7 +2360,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "shamt" type: null
 . : ' InstructionDefinition name: "SRAIW"
@@ -2412,7 +2412,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "shamt" type: null
 . : ' InstructionDefinition name: "ADDW"
@@ -2799,7 +2799,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "sft" type: null
 . : ' InstructionDefinition name: "SRLI"
@@ -2851,7 +2851,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "sft" type: null
 . : ' InstructionDefinition name: "SRAI"
@@ -2903,7 +2903,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs1" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "sft" type: null
 . : ' RelocationDefinition name: "hi"
@@ -3204,7 +3204,7 @@ ImportDefinition
 . : ' | . Identifier name: "mnemonic" type: null
 . : ' | . StringLiteral literal: " " (" ") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "offset" type: null
 . : ' PseudoInstructionDefinition name: "NOP"
@@ -3464,7 +3464,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "offset" type: null
 . : ' PseudoInstructionDefinition name: "BNEZ"
@@ -3498,7 +3498,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "offset" type: null
 . : ' PseudoInstructionDefinition name: "BLEZ"
@@ -3532,7 +3532,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "offset" type: null
 . : ' PseudoInstructionDefinition name: "BGEZ"
@@ -3566,7 +3566,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "offset" type: null
 . : ' PseudoInstructionDefinition name: "BLTZ"
@@ -3600,7 +3600,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "offset" type: null
 . : ' PseudoInstructionDefinition name: "BGTZ"
@@ -3634,7 +3634,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rs" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "offset" type: null
 . : ' PseudoInstructionDefinition name: "LA"
@@ -3815,7 +3815,7 @@ ImportDefinition
 . : ' | . : ' Identifier name: "rd" type: null
 . : ' | . StringLiteral literal: "," (",") type: null
 . : ' | . CallIndexExpr type: null
-. : ' | . : Identifier name: "decimal" type: null
+. : ' | . : Identifier name: "sdec" type: null
 . : ' | . : ArgsIndices
 . : ' | . : ' Identifier name: "symbol" type: null
 . : InstructionSetDefinition name: "RV3264IM"

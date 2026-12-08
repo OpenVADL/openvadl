@@ -78,7 +78,7 @@ instruction set architecture RV3264IM = {
     instruction $name : Itype =                        // immediate instructions
       X(rd) := ((X(rs1) as $exTy) $op (immS as $exTy)) as Regs
     encoding $name = {opcode = 0b001'0011, funct3 = $funct3}
-    assembly $name = (mnemonic, " ", register(rd), ",", register(rs1), ",", decimal(imm))
+    assembly $name = (mnemonic, " ", register(rd), ",", register(rs1), ",", sdec(imm))
   }
 
 
@@ -100,7 +100,7 @@ instruction set architecture RV3264IM = {
       instruction $name : Ftype =                        // shift immediate instructions
         X(rd) := ((X(rs1) as $lhsTy) $op shamt) as Regs
       encoding $name = {opcode = 0b001'0011, zero = 0, funct3 = $funct3, funct2 = $funct2}
-      assembly $name = (mnemonic, " ", register(rd), ",", register(rs1), ",", decimal(sft))
+      assembly $name = (mnemonic, " ", register(rd), ",", register(rs1), ",", sdec(sft))
   }
 
   [syntax : "%{}({})"]
@@ -121,7 +121,7 @@ instruction set architecture RV3264IM = {
           X(rd) := retaddr                               // when rs1 is equal to rd
           }
       encoding $name = {$opcode}
-      assembly $name = (mnemonic, " ", register(rd), ",", decimal(imm), $asm)
+      assembly $name = (mnemonic, " ", register(rd), ",", sdec(imm), $asm)
       }
 
   $JLinkInstr (JAL  ; Jtype ; PC     ; opcode = 0b110'1111 ; "") // jump and link
@@ -145,7 +145,7 @@ instruction set architecture RV3264IM = {
         PC := PC + shamt
     }
     encoding TEMP = { opcode = 0b011'0011, funct3 = 0b000, funct7 = 0b000'0001 }
-    assembly TEMP = (mnemonic, " ", register(rs1), ",", decimal(shamt))
+    assembly TEMP = (mnemonic, " ", register(rs1), ",", sdec(shamt))
 
     instruction TEMP2 : Rtype = {
       NZCV_N := 1
@@ -194,7 +194,7 @@ instruction set architecture RV3264IM = {
   {
         JAL{ rd = 0 as Bits5, immS = offset }
   }
-  assembly J = (mnemonic, " ", decimal( offset ))
+  assembly J = (mnemonic, " ", sdec( offset ))
 
   exception Exc = {
   }
