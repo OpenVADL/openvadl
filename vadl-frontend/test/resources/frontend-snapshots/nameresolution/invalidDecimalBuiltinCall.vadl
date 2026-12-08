@@ -1,0 +1,16 @@
+function print(bits: Bits<32>) -> String = decimal(bits)
+
+
+//  Reported Diagnostics:
+//
+//  error: Unknown Symbol: "decimal"
+//       ╭── test/resources/frontend-snapshots/nameresolution/invalidDecimalBuiltinCall.vadl:1:44
+//       │
+//     1 │ function print(bits: Bits<32>) -> String = decimal(bits)
+//       │                                            ^^^^^^^ No Symbol with this name exists.
+//       │
+//       note: The `decimal` builtin has been deprecated.
+//       help: Did you maybe mean one of: sdec, udec, octal, decode
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

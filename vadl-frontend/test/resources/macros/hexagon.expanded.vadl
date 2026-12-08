@@ -56,20 +56,20 @@ instruction set architecture QDSP6 = {
   [ next ]
   group counter PC: Address
 
-  function AsmR(reg : Index) -> String = ("R", decimal(reg))
-  function AsmRR(reg : Index) -> String = ("R", decimal(reg + 1), ":", decimal(reg))
-  function AsmC(reg : Index) -> String = ("C", decimal(reg))
-  function AsmCC(reg : Index) -> String = ("C", decimal(reg + 1), ":", decimal(reg))
-  function AsmP(reg : PredicateIndex) -> String = ("P", decimal(reg))
-  function AsmImmU(v : UWord) -> String = ("#", decimal(v), ")")
-  function AsmImmUX(v : UWord) -> String = ("##", decimal(v), ")")
-  function AsmImmS(v : SWord) -> String = ("#", decimal(v), ")")
-  function AsmImmSX(v : SWord) -> String = ("##", decimal(v), ")")
-  function AsmImmextS(v : Word) -> String = ("immext(#", decimal(v), ")")
-  function AsmImmextU(v : Word) -> String = ("immext(#", decimal(v), ")")
-  function AsmAddrAbsSet(reg : Index, imm6 : UInt<6>) -> String = ("(", AsmR(reg), "=#", decimal(imm6), ")")
-  function AsmAddrGPRel(imm16 : UInt<16>) -> String = ("(gp+#", decimal(imm16), ")")
-  function AsmAddrRegRel(reg : Index, imm11 : SInt<11>) -> String = ("(", AsmR(reg), "+#", decimal(imm11), ")")
+  function AsmR(reg : Index) -> String = ("R", sdec(reg))
+  function AsmRR(reg : Index) -> String = ("R", sdec(reg + 1), ":", sdec(reg))
+  function AsmC(reg : Index) -> String = ("C", sdec(reg))
+  function AsmCC(reg : Index) -> String = ("C", sdec(reg + 1), ":", sdec(reg))
+  function AsmP(reg : PredicateIndex) -> String = ("P", sdec(reg))
+  function AsmImmU(v : UWord) -> String = ("#", sdec(v), ")")
+  function AsmImmUX(v : UWord) -> String = ("##", sdec(v), ")")
+  function AsmImmS(v : SWord) -> String = ("#", sdec(v), ")")
+  function AsmImmSX(v : SWord) -> String = ("##", sdec(v), ")")
+  function AsmImmextS(v : Word) -> String = ("immext(#", sdec(v), ")")
+  function AsmImmextU(v : Word) -> String = ("immext(#", sdec(v), ")")
+  function AsmAddrAbsSet(reg : Index, imm6 : UInt<6>) -> String = ("(", AsmR(reg), "=#", sdec(imm6), ")")
+  function AsmAddrGPRel(imm16 : UInt<16>) -> String = ("(gp+#", sdec(imm16), ")")
+  function AsmAddrRegRel(reg : Index, imm11 : SInt<11>) -> String = ("(", AsmR(reg), "+#", sdec(imm11), ")")
   function AsmPred(reg : PredicateIndex, neg : Bool, dotnew : Bool) -> String = ("if(", if neg then
   "!" as String
 else
@@ -200,7 +200,7 @@ match reg with
   , minop = 0b1
   }
 
-  assembly TransferImmLow = ("", AsmR(x5), ".L", " = ", ("#", decimal(immU)))
+  assembly TransferImmLow = ("", AsmR(x5), ".L", " = ", ("#", sdec(immU)))
 
   instruction TransferImmHigh : TransferImmHalfFormat =   {
     R(x5) := R(x5) & 0x0000FFFF | immU as UInt<32> << 16
@@ -214,7 +214,7 @@ match reg with
   , minop = 0b1
   }
 
-  assembly TransferImmHigh = ("", AsmR(x5), ".H", " = ", ("#", decimal(immU)))
+  assembly TransferImmHigh = ("", AsmR(x5), ".H", " = ", ("#", sdec(immU)))
 
   instruction TransferImm : TransferImmFormat =   {
     R(d5) := immS
@@ -227,7 +227,7 @@ match reg with
   , majop = 0b000
   }
 
-  assembly TransferImm = ("", AsmR(d5), "", " = ", ("#", decimal(immS)))
+  assembly TransferImm = ("", AsmR(d5), "", " = ", ("#", sdec(immS)))
 
   instruction TransferImmX : TransferImmXFormat =   {
     R(d5) := immS
@@ -241,7 +241,7 @@ match reg with
   , iclassX = 0
   }
 
-  assembly TransferImmX = (AsmImmextU(immX), AsmR(d5), "", " = ", ("#", decimal(immS)))
+  assembly TransferImmX = (AsmImmextU(immX), AsmR(d5), "", " = ", ("#", sdec(immS)))
 
   instruction TransferReg : StandardFormat =   {
     R(d5) := R(s5)
@@ -293,7 +293,7 @@ match reg with
   { iclass = 0b1011
   }
 
-  assembly AddImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", decimal(imm)), ")")
+  assembly AddImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", sdec(imm)), ")")
 
   instruction AddReg : ALURegFormat =   {
     R(d5) := VADL::add(R(s5), R(t5))
@@ -320,7 +320,7 @@ match reg with
   , minop = 0b01
   }
 
-  assembly SubImm = (AsmR(d5), " = ", "op", "(", (decimal(imm), ",#", AsmR(s5)), ")")
+  assembly SubImm = (AsmR(d5), " = ", "op", "(", (sdec(imm), ",#", AsmR(s5)), ")")
 
   instruction SubReg : ALURegFormat =   {
     R(d5) := VADL::sub(R(t5), R(s5))
@@ -412,7 +412,7 @@ match reg with
   , minop = 0b00
   }
 
-  assembly AndImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", decimal(imm)), ")")
+  assembly AndImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", sdec(imm)), ")")
 
   instruction OrImm : ALUImmFormat =   {
     R(d5) := VADL::or(R(s5), extendS(imm))
@@ -425,7 +425,7 @@ match reg with
   , minop = 0b10
   }
 
-  assembly OrImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", decimal(imm)), ")")
+  assembly OrImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", sdec(imm)), ")")
 
   instruction Nop : StandardFormat =   {
   }
@@ -493,7 +493,7 @@ match reg with
   , neg = 0b0
   }
 
-  assembly CmpImmEq = (AsmP(d2), "=", ("cmp.eq(", AsmR(s5), ",#", decimal(immS), ")"))
+  assembly CmpImmEq = (AsmP(d2), "=", ("cmp.eq(", AsmR(s5), ",#", sdec(immS), ")"))
 
   instruction CmpImmNeq : CmpImmFormat =   {
     let val = toPValue(!(R(s5) = extendS(immS))) in
@@ -511,7 +511,7 @@ match reg with
   , neg = 0b1
   }
 
-  assembly CmpImmNeq = (AsmP(d2), "=", ("!cmp.eq(", AsmR(s5), ",#", decimal(immS), ")"))
+  assembly CmpImmNeq = (AsmP(d2), "=", ("!cmp.eq(", AsmR(s5), ",#", sdec(immS), ")"))
 
   instruction CmpImmGt : CmpImmFormat =   {
     let val = toPValue(R(s5) as SInt > extendS(immS)) in
@@ -529,7 +529,7 @@ match reg with
   , neg = 0b0
   }
 
-  assembly CmpImmGt = (AsmP(d2), "=", ("cmp.gt(", AsmR(s5), ",#", decimal(immS), ")"))
+  assembly CmpImmGt = (AsmP(d2), "=", ("cmp.gt(", AsmR(s5), ",#", sdec(immS), ")"))
 
   instruction CmpImmLte : CmpImmFormat =   {
     let val = toPValue(!(R(s5) as SInt) > extendS(immS)) in
@@ -547,7 +547,7 @@ match reg with
   , neg = 0b1
   }
 
-  assembly CmpImmLte = (AsmP(d2), "=", ("!cmp.gt(", AsmR(s5), ",#", decimal(immS), ")"))
+  assembly CmpImmLte = (AsmP(d2), "=", ("!cmp.gt(", AsmR(s5), ",#", sdec(immS), ")"))
 
   instruction CmpImmGtu : CmpImmUFormat =   {
     let val = toPValue(R(s5) as UInt > extendU(immU)) in
@@ -565,7 +565,7 @@ match reg with
   , neg = 0b0
   }
 
-  assembly CmpImmGtu = (AsmP(d2), "=", ("cmp.gtu(", AsmR(s5), ",#", decimal(immU), ")"))
+  assembly CmpImmGtu = (AsmP(d2), "=", ("cmp.gtu(", AsmR(s5), ",#", sdec(immU), ")"))
 
   instruction CmpImmLteu : CmpImmUFormat =   {
     let val = toPValue(R(s5) as UInt > extendU(immU)) in
@@ -583,7 +583,7 @@ match reg with
   , neg = 0b1
   }
 
-  assembly CmpImmLteu = (AsmP(d2), "=", ("!cmp.gtu(", AsmR(s5), ",#", decimal(immU), ")"))
+  assembly CmpImmLteu = (AsmP(d2), "=", ("!cmp.gtu(", AsmR(s5), ",#", sdec(immU), ")"))
 
   instruction CmpRegEq : CmpRegFormat =   {
     let val = toPValue(R(s5) = R(t5)) in
@@ -743,7 +743,7 @@ match reg with
   , op = 1
   }
 
-  assembly CombineDoubleRegImm = (AsmRR(d5), "=combine(", (AsmR(rs), ",#", decimal(immS)), ")")
+  assembly CombineDoubleRegImm = (AsmRR(d5), "=combine(", (AsmR(rs), ",#", sdec(immS)), ")")
 
   instruction CombineDoubleImmReg : CombineRegImmFormat =   {
     R(d5) := R(rs)
@@ -759,7 +759,7 @@ match reg with
   , op = 1
   }
 
-  assembly CombineDoubleImmReg = (AsmRR(d5), "=combine(", ("#", decimal(immS), ",", AsmR(rs)), ")")
+  assembly CombineDoubleImmReg = (AsmRR(d5), "=combine(", ("#", sdec(immS), ",", AsmR(rs)), ")")
 
   instruction CombineDoubleImmSS : CombineImmFormat =   {
     R(d5) := immlowS
@@ -774,7 +774,7 @@ match reg with
   , minop = 0b0
   }
 
-  assembly CombineDoubleImmSS = (AsmRR(d5), "=combine(", ("#", decimal(immhighS), ",#", decimal(immlowS)), ")")
+  assembly CombineDoubleImmSS = (AsmRR(d5), "=combine(", ("#", sdec(immhighS), ",#", sdec(immlowS)), ")")
 
   instruction CombineDoubleImmSU : CombineImmFormat =   {
     R(d5) := immlowU
@@ -789,7 +789,7 @@ match reg with
   , minop = 0b1
   }
 
-  assembly CombineDoubleImmSU = (AsmRR(d5), "=combine(", ("#", decimal(immhighS), ",#", decimal(immlowU)), ")")
+  assembly CombineDoubleImmSU = (AsmRR(d5), "=combine(", ("#", sdec(immhighS), ",#", sdec(immlowU)), ")")
 
   instruction CombineWordRegHH : CombineRegWordFormat =   {
     R(d5) := ((R(t5) >> 16) as Half, (R(s5) >> 16) as Half)
@@ -887,7 +887,7 @@ match reg with
   , dn = 0
   }
 
-  assembly AddImmPredPos = (AsmPred(u2, false, false), AsmR(d5), " = ", "add", "(", (AsmR(s5), ",#", decimal(immS)), ")")
+  assembly AddImmPredPos = (AsmPred(u2, false, false), AsmR(d5), " = ", "add", "(", (AsmR(s5), ",#", sdec(immS)), ")")
 
   instruction AddImmPredNeg : AddPredImmFormat =   {
     R(d5) := VADL::add(R(s5), extendS(immS))
@@ -902,7 +902,7 @@ match reg with
   , dn = 0
   }
 
-  assembly AddImmPredNeg = (AsmPred(u2, true, false), AsmR(d5), " = ", "add", "(", (AsmR(s5), ",#", decimal(immS)), ")")
+  assembly AddImmPredNeg = (AsmPred(u2, true, false), AsmR(d5), " = ", "add", "(", (AsmR(s5), ",#", sdec(immS)), ")")
 
   instruction AddRegPredPos : ALUPredRegFormat =   {
     R(d5) := VADL::add(R(s5), R(t5))
@@ -1458,7 +1458,7 @@ match reg with
   , op = 0b100
   }
 
-  assembly JumpImm = ("", "jump", "", " ", decimal(immS))
+  assembly JumpImm = ("", "jump", "", " ", sdec(immS))
 
   instruction JumpImmPredPosNT : JumpImmPredFormat =   {
     if testpred(u2) then
@@ -1475,7 +1475,7 @@ match reg with
   , hintnew = 0b00
   }
 
-  assembly JumpImmPredPosNT = (AsmPred(u2, false, false), "jump", ":nt ", " ", decimal(immS))
+  assembly JumpImmPredPosNT = (AsmPred(u2, false, false), "jump", ":nt ", " ", sdec(immS))
 
   instruction JumpImmPredPosT : JumpImmPredFormat =   {
     if testpred(u2) then
@@ -1492,7 +1492,7 @@ match reg with
   , hintnew = 0b10
   }
 
-  assembly JumpImmPredPosT = (AsmPred(u2, false, false), "jump", ":t ", " ", decimal(immS))
+  assembly JumpImmPredPosT = (AsmPred(u2, false, false), "jump", ":t ", " ", sdec(immS))
 
   instruction JumpImmPredNegNT : JumpImmPredFormat =   {
     if !testpred(u2) then
@@ -1509,7 +1509,7 @@ match reg with
   , hintnew = 0b00
   }
 
-  assembly JumpImmPredNegNT = (AsmPred(u2, true, false), "jump", ":nt ", " ", decimal(immS))
+  assembly JumpImmPredNegNT = (AsmPred(u2, true, false), "jump", ":nt ", " ", sdec(immS))
 
   instruction JumpImmPredNegT : JumpImmPredFormat =   {
     if !testpred(u2) then
@@ -1526,7 +1526,7 @@ match reg with
   , hintnew = 0b10
   }
 
-  assembly JumpImmPredNegT = (AsmPred(u2, true, false), "jump", ":t ", " ", decimal(immS))
+  assembly JumpImmPredNegT = (AsmPred(u2, true, false), "jump", ":t ", " ", sdec(immS))
 
   format CallImmFormat: Word =
   { iclass	 [31..28]
@@ -1558,7 +1558,7 @@ match reg with
   , op = 0b1010
   }
 
-  assembly CallImm = ("", "call #", decimal(imm))
+  assembly CallImm = ("", "call #", sdec(imm))
 
   instruction CallImmPredPos : CallImmPredFormat =   {
     if testpred(pred) then
@@ -1576,7 +1576,7 @@ match reg with
   , neg = 0b0
   }
 
-  assembly CallImmPredPos = (AsmPred(pred, false, false), "call #", decimal(imm))
+  assembly CallImmPredPos = (AsmPred(pred, false, false), "call #", sdec(imm))
 
   instruction CallImmPredNeg : CallImmPredFormat =   {
     if !testpred(pred) then
@@ -1594,7 +1594,7 @@ match reg with
   , neg = 0b1
   }
 
-  assembly CallImmPredNeg = (AsmPred(pred, true, false), "call #", decimal(imm))
+  assembly CallImmPredNeg = (AsmPred(pred, true, false), "call #", sdec(imm))
 
   format CmpJumpFormat: Word =
   { iclass	 [31..28]
@@ -1673,7 +1673,7 @@ match reg with
   , op = 0b001100
   }
 
-  assembly CmpJumpEqMinus1P0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqMinus1P0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqMinus1P1PosNT : CmpJumpFormat =   {
     let pred = R(s5) = -1 in
@@ -1696,7 +1696,7 @@ match reg with
   , op = 0b001100
   }
 
-  assembly CmpJumpEqMinus1P1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqMinus1P1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqMinus1P0NegNT : CmpJumpFormat =   {
     let pred = !(R(s5) = -1) in
@@ -1719,7 +1719,7 @@ match reg with
   , op = 0b001100
   }
 
-  assembly CmpJumpEqMinus1P0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqMinus1P0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqMinus1P1NegNT : CmpJumpFormat =   {
     let pred = !(R(s5) = -1) in
@@ -1742,7 +1742,7 @@ match reg with
   , op = 0b001100
   }
 
-  assembly CmpJumpEqMinus1P1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqMinus1P1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqMinus1P0PosT : CmpJumpFormat =   {
     let pred = R(s5) = -1 in
@@ -1765,7 +1765,7 @@ match reg with
   , op = 0b001100
   }
 
-  assembly CmpJumpEqMinus1P0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqMinus1P0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqMinus1P1PosT : CmpJumpFormat =   {
     let pred = R(s5) = -1 in
@@ -1788,7 +1788,7 @@ match reg with
   , op = 0b001100
   }
 
-  assembly CmpJumpEqMinus1P1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqMinus1P1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqMinus1P0NegT : CmpJumpFormat =   {
     let pred = !(R(s5) = -1) in
@@ -1811,7 +1811,7 @@ match reg with
   , op = 0b001100
   }
 
-  assembly CmpJumpEqMinus1P0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqMinus1P0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqMinus1P1NegT : CmpJumpFormat =   {
     let pred = !(R(s5) = -1) in
@@ -1834,7 +1834,7 @@ match reg with
   , op = 0b001100
   }
 
-  assembly CmpJumpEqMinus1P1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqMinus1P1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtMinus1P0PosNT : CmpJumpFormat =   {
     let pred = R(s5) as SInt > -1 as SInt in
@@ -1857,7 +1857,7 @@ match reg with
   , op = 0b001101
   }
 
-  assembly CmpJumpGtMinus1P0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtMinus1P0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtMinus1P1PosNT : CmpJumpFormat =   {
     let pred = R(s5) as SInt > -1 as SInt in
@@ -1880,7 +1880,7 @@ match reg with
   , op = 0b001101
   }
 
-  assembly CmpJumpGtMinus1P1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtMinus1P1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtMinus1P0NegNT : CmpJumpFormat =   {
     let pred = !(R(s5) as SInt > -1 as SInt) in
@@ -1903,7 +1903,7 @@ match reg with
   , op = 0b001101
   }
 
-  assembly CmpJumpGtMinus1P0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtMinus1P0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtMinus1P1NegNT : CmpJumpFormat =   {
     let pred = !(R(s5) as SInt > -1 as SInt) in
@@ -1926,7 +1926,7 @@ match reg with
   , op = 0b001101
   }
 
-  assembly CmpJumpGtMinus1P1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtMinus1P1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtMinus1P0PosT : CmpJumpFormat =   {
     let pred = R(s5) as SInt > -1 as SInt in
@@ -1949,7 +1949,7 @@ match reg with
   , op = 0b001101
   }
 
-  assembly CmpJumpGtMinus1P0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtMinus1P0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtMinus1P1PosT : CmpJumpFormat =   {
     let pred = R(s5) as SInt > -1 as SInt in
@@ -1972,7 +1972,7 @@ match reg with
   , op = 0b001101
   }
 
-  assembly CmpJumpGtMinus1P1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtMinus1P1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtMinus1P0NegT : CmpJumpFormat =   {
     let pred = !(R(s5) as SInt > -1 as SInt) in
@@ -1995,7 +1995,7 @@ match reg with
   , op = 0b001101
   }
 
-  assembly CmpJumpGtMinus1P0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtMinus1P0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtMinus1P1NegT : CmpJumpFormat =   {
     let pred = !(R(s5) as SInt > -1 as SInt) in
@@ -2018,7 +2018,7 @@ match reg with
   , op = 0b001101
   }
 
-  assembly CmpJumpGtMinus1P1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtMinus1P1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpTstBit0P0PosNT : CmpJumpFormat =   {
     let pred = (R(s5) & 0b1) = 1 in
@@ -2041,7 +2041,7 @@ match reg with
   , op = 0b001111
   }
 
-  assembly CmpJumpTstBit0P0PosNT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpTstBit0P0PosNT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpTstBit0P1PosNT : CmpJumpFormat =   {
     let pred = (R(s5) & 0b1) = 1 in
@@ -2064,7 +2064,7 @@ match reg with
   , op = 0b001111
   }
 
-  assembly CmpJumpTstBit0P1PosNT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpTstBit0P1PosNT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpTstBit0P0NegNT : CmpJumpFormat =   {
     let pred = !((R(s5) & 0b1) = 1) in
@@ -2087,7 +2087,7 @@ match reg with
   , op = 0b001111
   }
 
-  assembly CmpJumpTstBit0P0NegNT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpTstBit0P0NegNT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpTstBit0P1NegNT : CmpJumpFormat =   {
     let pred = !((R(s5) & 0b1) = 1) in
@@ -2110,7 +2110,7 @@ match reg with
   , op = 0b001111
   }
 
-  assembly CmpJumpTstBit0P1NegNT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpTstBit0P1NegNT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpTstBit0P0PosT : CmpJumpFormat =   {
     let pred = (R(s5) & 0b1) = 1 in
@@ -2133,7 +2133,7 @@ match reg with
   , op = 0b001111
   }
 
-  assembly CmpJumpTstBit0P0PosT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpTstBit0P0PosT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpTstBit0P1PosT : CmpJumpFormat =   {
     let pred = (R(s5) & 0b1) = 1 in
@@ -2156,7 +2156,7 @@ match reg with
   , op = 0b001111
   }
 
-  assembly CmpJumpTstBit0P1PosT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpTstBit0P1PosT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpTstBit0P0NegT : CmpJumpFormat =   {
     let pred = !((R(s5) & 0b1) = 1) in
@@ -2179,7 +2179,7 @@ match reg with
   , op = 0b001111
   }
 
-  assembly CmpJumpTstBit0P0NegT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpTstBit0P0NegT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpTstBit0P1NegT : CmpJumpFormat =   {
     let pred = !((R(s5) & 0b1) = 1) in
@@ -2202,7 +2202,7 @@ match reg with
   , op = 0b001111
   }
 
-  assembly CmpJumpTstBit0P1NegT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpTstBit0P1NegT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqImmP0PosNT : CmpJumpImmFormat =   {
     let pred = R(s5) = immU in
@@ -2225,7 +2225,7 @@ match reg with
   , op = 0b0000
   }
 
-  assembly CmpJumpEqImmP0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqImmP0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqImmP1PosNT : CmpJumpImmFormat =   {
     let pred = R(s5) = immU in
@@ -2248,7 +2248,7 @@ match reg with
   , op = 0b0000
   }
 
-  assembly CmpJumpEqImmP1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqImmP1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqImmP0NegNT : CmpJumpImmFormat =   {
     let pred = !(R(s5) = immU) in
@@ -2271,7 +2271,7 @@ match reg with
   , op = 0b0000
   }
 
-  assembly CmpJumpEqImmP0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqImmP0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqImmP1NegNT : CmpJumpImmFormat =   {
     let pred = !(R(s5) = immU) in
@@ -2294,7 +2294,7 @@ match reg with
   , op = 0b0000
   }
 
-  assembly CmpJumpEqImmP1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqImmP1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqImmP0PosT : CmpJumpImmFormat =   {
     let pred = R(s5) = immU in
@@ -2317,7 +2317,7 @@ match reg with
   , op = 0b0000
   }
 
-  assembly CmpJumpEqImmP0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqImmP0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqImmP1PosT : CmpJumpImmFormat =   {
     let pred = R(s5) = immU in
@@ -2340,7 +2340,7 @@ match reg with
   , op = 0b0000
   }
 
-  assembly CmpJumpEqImmP1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqImmP1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqImmP0NegT : CmpJumpImmFormat =   {
     let pred = !(R(s5) = immU) in
@@ -2363,7 +2363,7 @@ match reg with
   , op = 0b0000
   }
 
-  assembly CmpJumpEqImmP0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqImmP0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqImmP1NegT : CmpJumpImmFormat =   {
     let pred = !(R(s5) = immU) in
@@ -2386,7 +2386,7 @@ match reg with
   , op = 0b0000
   }
 
-  assembly CmpJumpEqImmP1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqImmP1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtImmP0PosNT : CmpJumpImmFormat =   {
     let pred = R(s5)(15..0) as UWord > immU in
@@ -2409,7 +2409,7 @@ match reg with
   , op = 0b0001
   }
 
-  assembly CmpJumpGtImmP0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtImmP0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtImmP1PosNT : CmpJumpImmFormat =   {
     let pred = R(s5)(15..0) as UWord > immU in
@@ -2432,7 +2432,7 @@ match reg with
   , op = 0b0001
   }
 
-  assembly CmpJumpGtImmP1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtImmP1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtImmP0NegNT : CmpJumpImmFormat =   {
     let pred = !(R(s5)(15..0) as UWord > immU) in
@@ -2455,7 +2455,7 @@ match reg with
   , op = 0b0001
   }
 
-  assembly CmpJumpGtImmP0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtImmP0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtImmP1NegNT : CmpJumpImmFormat =   {
     let pred = !(R(s5)(15..0) as UWord > immU) in
@@ -2478,7 +2478,7 @@ match reg with
   , op = 0b0001
   }
 
-  assembly CmpJumpGtImmP1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtImmP1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtImmP0PosT : CmpJumpImmFormat =   {
     let pred = R(s5)(15..0) as UWord > immU in
@@ -2501,7 +2501,7 @@ match reg with
   , op = 0b0001
   }
 
-  assembly CmpJumpGtImmP0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtImmP0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtImmP1PosT : CmpJumpImmFormat =   {
     let pred = R(s5)(15..0) as UWord > immU in
@@ -2524,7 +2524,7 @@ match reg with
   , op = 0b0001
   }
 
-  assembly CmpJumpGtImmP1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtImmP1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtImmP0NegT : CmpJumpImmFormat =   {
     let pred = !(R(s5)(15..0) as UWord > immU) in
@@ -2547,7 +2547,7 @@ match reg with
   , op = 0b0001
   }
 
-  assembly CmpJumpGtImmP0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtImmP0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtImmP1NegT : CmpJumpImmFormat =   {
     let pred = !(R(s5)(15..0) as UWord > immU) in
@@ -2570,7 +2570,7 @@ match reg with
   , op = 0b0001
   }
 
-  assembly CmpJumpGtImmP1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtImmP1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtuImmP0PosNT : CmpJumpImmFormat =   {
     let pred = R(s5) as UInt > immU in
@@ -2593,7 +2593,7 @@ match reg with
   , op = 0b0010
   }
 
-  assembly CmpJumpGtuImmP0PosNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtuImmP0PosNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtuImmP1PosNT : CmpJumpImmFormat =   {
     let pred = R(s5) as UInt > immU in
@@ -2616,7 +2616,7 @@ match reg with
   , op = 0b0010
   }
 
-  assembly CmpJumpGtuImmP1PosNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtuImmP1PosNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtuImmP0NegNT : CmpJumpImmFormat =   {
     let pred = !(R(s5) as UInt > immU) in
@@ -2639,7 +2639,7 @@ match reg with
   , op = 0b0010
   }
 
-  assembly CmpJumpGtuImmP0NegNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtuImmP0NegNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtuImmP1NegNT : CmpJumpImmFormat =   {
     let pred = !(R(s5) as UInt > immU) in
@@ -2662,7 +2662,7 @@ match reg with
   , op = 0b0010
   }
 
-  assembly CmpJumpGtuImmP1NegNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtuImmP1NegNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtuImmP0PosT : CmpJumpImmFormat =   {
     let pred = R(s5) as UInt > immU in
@@ -2685,7 +2685,7 @@ match reg with
   , op = 0b0010
   }
 
-  assembly CmpJumpGtuImmP0PosT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtuImmP0PosT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtuImmP1PosT : CmpJumpImmFormat =   {
     let pred = R(s5) as UInt > immU in
@@ -2708,7 +2708,7 @@ match reg with
   , op = 0b0010
   }
 
-  assembly CmpJumpGtuImmP1PosT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtuImmP1PosT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtuImmP0NegT : CmpJumpImmFormat =   {
     let pred = !(R(s5) as UInt > immU) in
@@ -2731,7 +2731,7 @@ match reg with
   , op = 0b0010
   }
 
-  assembly CmpJumpGtuImmP0NegT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtuImmP0NegT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtuImmP1NegT : CmpJumpImmFormat =   {
     let pred = !(R(s5) as UInt > immU) in
@@ -2754,7 +2754,7 @@ match reg with
   , op = 0b0010
   }
 
-  assembly CmpJumpGtuImmP1NegT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtuImmP1NegT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqRegP0PosNT : CmpJumpRegFormat =   {
     let pred = R(s5) = R(t5) in
@@ -2777,7 +2777,7 @@ match reg with
   , op = 0b01000
   }
 
-  assembly CmpJumpEqRegP0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqRegP0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqRegP1PosNT : CmpJumpRegFormat =   {
     let pred = R(s5) = R(t5) in
@@ -2800,7 +2800,7 @@ match reg with
   , op = 0b01000
   }
 
-  assembly CmpJumpEqRegP1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqRegP1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqRegP0NegNT : CmpJumpRegFormat =   {
     let pred = !(R(s5) = R(t5)) in
@@ -2823,7 +2823,7 @@ match reg with
   , op = 0b01000
   }
 
-  assembly CmpJumpEqRegP0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqRegP0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqRegP1NegNT : CmpJumpRegFormat =   {
     let pred = !(R(s5) = R(t5)) in
@@ -2846,7 +2846,7 @@ match reg with
   , op = 0b01000
   }
 
-  assembly CmpJumpEqRegP1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpEqRegP1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpEqRegP0PosT : CmpJumpRegFormat =   {
     let pred = R(s5) = R(t5) in
@@ -2869,7 +2869,7 @@ match reg with
   , op = 0b01000
   }
 
-  assembly CmpJumpEqRegP0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqRegP0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqRegP1PosT : CmpJumpRegFormat =   {
     let pred = R(s5) = R(t5) in
@@ -2892,7 +2892,7 @@ match reg with
   , op = 0b01000
   }
 
-  assembly CmpJumpEqRegP1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqRegP1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqRegP0NegT : CmpJumpRegFormat =   {
     let pred = !(R(s5) = R(t5)) in
@@ -2915,7 +2915,7 @@ match reg with
   , op = 0b01000
   }
 
-  assembly CmpJumpEqRegP0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqRegP0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpEqRegP1NegT : CmpJumpRegFormat =   {
     let pred = !(R(s5) = R(t5)) in
@@ -2938,7 +2938,7 @@ match reg with
   , op = 0b01000
   }
 
-  assembly CmpJumpEqRegP1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpEqRegP1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtRegP0PosNT : CmpJumpRegFormat =   {
     let pred = R(s5) as SInt > R(t5) as SInt in
@@ -2961,7 +2961,7 @@ match reg with
   , op = 0b01001
   }
 
-  assembly CmpJumpGtRegP0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtRegP0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtRegP1PosNT : CmpJumpRegFormat =   {
     let pred = R(s5) as SInt > R(t5) as SInt in
@@ -2984,7 +2984,7 @@ match reg with
   , op = 0b01001
   }
 
-  assembly CmpJumpGtRegP1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtRegP1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtRegP0NegNT : CmpJumpRegFormat =   {
     let pred = !(R(s5) as SInt > R(t5) as SInt) in
@@ -3007,7 +3007,7 @@ match reg with
   , op = 0b01001
   }
 
-  assembly CmpJumpGtRegP0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtRegP0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtRegP1NegNT : CmpJumpRegFormat =   {
     let pred = !(R(s5) as SInt > R(t5) as SInt) in
@@ -3030,7 +3030,7 @@ match reg with
   , op = 0b01001
   }
 
-  assembly CmpJumpGtRegP1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtRegP1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtRegP0PosT : CmpJumpRegFormat =   {
     let pred = R(s5) as SInt > R(t5) as SInt in
@@ -3053,7 +3053,7 @@ match reg with
   , op = 0b01001
   }
 
-  assembly CmpJumpGtRegP0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtRegP0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtRegP1PosT : CmpJumpRegFormat =   {
     let pred = R(s5) as SInt > R(t5) as SInt in
@@ -3076,7 +3076,7 @@ match reg with
   , op = 0b01001
   }
 
-  assembly CmpJumpGtRegP1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtRegP1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtRegP0NegT : CmpJumpRegFormat =   {
     let pred = !(R(s5) as SInt > R(t5) as SInt) in
@@ -3099,7 +3099,7 @@ match reg with
   , op = 0b01001
   }
 
-  assembly CmpJumpGtRegP0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtRegP0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtRegP1NegT : CmpJumpRegFormat =   {
     let pred = !(R(s5) as SInt > R(t5) as SInt) in
@@ -3122,7 +3122,7 @@ match reg with
   , op = 0b01001
   }
 
-  assembly CmpJumpGtRegP1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtRegP1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtuRegP0PosNT : CmpJumpRegFormat =   {
     let pred = R(s5)(15..0) as UWord > R(t5) in
@@ -3145,7 +3145,7 @@ match reg with
   , op = 0b01010
   }
 
-  assembly CmpJumpGtuRegP0PosNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtuRegP0PosNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtuRegP1PosNT : CmpJumpRegFormat =   {
     let pred = R(s5)(15..0) as UWord > R(t5) in
@@ -3168,7 +3168,7 @@ match reg with
   , op = 0b01010
   }
 
-  assembly CmpJumpGtuRegP1PosNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtuRegP1PosNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtuRegP0NegNT : CmpJumpRegFormat =   {
     let pred = !(R(s5)(15..0) as UWord > R(t5)) in
@@ -3191,7 +3191,7 @@ match reg with
   , op = 0b01010
   }
 
-  assembly CmpJumpGtuRegP0NegNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtuRegP0NegNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtuRegP1NegNT : CmpJumpRegFormat =   {
     let pred = !(R(s5)(15..0) as UWord > R(t5)) in
@@ -3214,7 +3214,7 @@ match reg with
   , op = 0b01010
   }
 
-  assembly CmpJumpGtuRegP1NegNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+  assembly CmpJumpGtuRegP1NegNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 
   instruction CmpJumpGtuRegP0PosT : CmpJumpRegFormat =   {
     let pred = R(s5)(15..0) as UWord > R(t5) in
@@ -3237,7 +3237,7 @@ match reg with
   , op = 0b01010
   }
 
-  assembly CmpJumpGtuRegP0PosT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtuRegP0PosT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtuRegP1PosT : CmpJumpRegFormat =   {
     let pred = R(s5)(15..0) as UWord > R(t5) in
@@ -3260,7 +3260,7 @@ match reg with
   , op = 0b01010
   }
 
-  assembly CmpJumpGtuRegP1PosT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtuRegP1PosT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtuRegP0NegT : CmpJumpRegFormat =   {
     let pred = !(R(s5)(15..0) as UWord > R(t5)) in
@@ -3283,7 +3283,7 @@ match reg with
   , op = 0b01010
   }
 
-  assembly CmpJumpGtuRegP0NegT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtuRegP0NegT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 
   instruction CmpJumpGtuRegP1NegT : CmpJumpRegFormat =   {
     let pred = !(R(s5)(15..0) as UWord > R(t5)) in
@@ -3306,7 +3306,7 @@ match reg with
   , op = 0b01010
   }
 
-  assembly CmpJumpGtuRegP1NegT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+  assembly CmpJumpGtuRegP1NegT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 
   format LoadFormat: Word =
   { iclass	 [31..28]
@@ -4070,7 +4070,7 @@ match reg with
   , amode = 0b110
   }
 
-  assembly StoreImmByte = ("memb", "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU, 0)), ")", "=#", decimal(immS as SByte))
+  assembly StoreImmByte = ("memb", "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU, 0)), ")", "=#", sdec(immS as SByte))
 
   instruction StoreImmHalf : StoreImmFormat =   {
     if true then
@@ -4085,7 +4085,7 @@ match reg with
   , amode = 0b110
   }
 
-  assembly StoreImmHalf = ("memh", "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU, 1)), ")", "=#", decimal(immS as SHalf))
+  assembly StoreImmHalf = ("memh", "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU, 1)), ")", "=#", sdec(immS as SHalf))
 
   instruction StoreImmWord : StoreImmFormat =   {
     if true then
@@ -4100,7 +4100,7 @@ match reg with
   , amode = 0b110
   }
 
-  assembly StoreImmWord = ("memw", "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU, 2)), ")", "=#", decimal(immS as SWord))
+  assembly StoreImmWord = ("memw", "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU, 2)), ")", "=#", sdec(immS as SWord))
 
   instruction StoreImmByteX : StoreImmXFormat =   {
     if true then
@@ -4116,7 +4116,7 @@ match reg with
   , amode = 0b110
   }
 
-  assembly StoreImmByteX = ((AsmImmextU(immX), "memb"), "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU, 0)), ")", "=#", decimal(immS as SByte))
+  assembly StoreImmByteX = ((AsmImmextU(immX), "memb"), "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU, 0)), ")", "=#", sdec(immS as SByte))
 
   instruction StoreImmHalfX : StoreImmXFormat =   {
     if true then
@@ -4132,7 +4132,7 @@ match reg with
   , amode = 0b110
   }
 
-  assembly StoreImmHalfX = ((AsmImmextU(immX), "memh"), "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU, 1)), ")", "=#", decimal(immS as SHalf))
+  assembly StoreImmHalfX = ((AsmImmextU(immX), "memh"), "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU, 1)), ")", "=#", sdec(immS as SHalf))
 
   instruction StoreImmWordX : StoreImmXFormat =   {
     if true then
@@ -4148,7 +4148,7 @@ match reg with
   , amode = 0b110
   }
 
-  assembly StoreImmWordX = ((AsmImmextU(immX), "memw"), "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU, 2)), ")", "=#", decimal(immS as SWord))
+  assembly StoreImmWordX = ((AsmImmextU(immX), "memw"), "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU, 2)), ")", "=#", sdec(immS as SWord))
 
   format AllocFrameFormat: Word =
   { iclass	 [31..28]
@@ -4222,7 +4222,7 @@ match reg with
   , majop = 0b010
   }
 
-  assembly AddImmAsl = (AsmR(x5), " = ", "add", "(#", decimal(immU), "lsl", "(", AsmR(x5), "#", decimal(shiftU), "))")
+  assembly AddImmAsl = (AsmR(x5), " = ", "add", "(#", sdec(immU), "lsl", "(", AsmR(x5), "#", sdec(shiftU), "))")
 
   instruction SubImmAsl : AddImmShiftedFormat =   {
     R(x5) := VADL::sub(immU, VADL::lsl(R(x5), shiftU) as UInt)
@@ -4235,7 +4235,7 @@ match reg with
   , majop = 0b011
   }
 
-  assembly SubImmAsl = (AsmR(x5), " = ", "sub", "(#", decimal(immU), "lsl", "(", AsmR(x5), "#", decimal(shiftU), "))")
+  assembly SubImmAsl = (AsmR(x5), " = ", "sub", "(#", sdec(immU), "lsl", "(", AsmR(x5), "#", sdec(shiftU), "))")
 
   instruction AddImmLsr : AddImmShiftedFormat =   {
     R(x5) := VADL::add(immU, VADL::lsr(R(x5), shiftU) as UInt)
@@ -4248,7 +4248,7 @@ match reg with
   , majop = 0b110
   }
 
-  assembly AddImmLsr = (AsmR(x5), " = ", "add", "(#", decimal(immU), "lsr", "(", AsmR(x5), "#", decimal(shiftU), "))")
+  assembly AddImmLsr = (AsmR(x5), " = ", "add", "(#", sdec(immU), "lsr", "(", AsmR(x5), "#", sdec(shiftU), "))")
 
   instruction SubImmLsr : AddImmShiftedFormat =   {
     R(x5) := VADL::sub(immU, VADL::lsr(R(x5), shiftU) as UInt)
@@ -4261,7 +4261,7 @@ match reg with
   , majop = 0b111
   }
 
-  assembly SubImmLsr = (AsmR(x5), " = ", "sub", "(#", decimal(immU), "lsr", "(", AsmR(x5), "#", decimal(shiftU), "))")
+  assembly SubImmLsr = (AsmR(x5), " = ", "sub", "(#", sdec(immU), "lsr", "(", AsmR(x5), "#", sdec(shiftU), "))")
 
   format BitOpImmFormat: Word =
   { iclass	 [31..28]
@@ -4299,7 +4299,7 @@ match reg with
   , minop = 0b000
   }
 
-  assembly BitSetImm = (AsmR(d5), " = ", "setbit", "(", AsmR(s5), ",", ("#", decimal(imm)), ")")
+  assembly BitSetImm = (AsmR(d5), " = ", "setbit", "(", AsmR(s5), ",", ("#", sdec(imm)), ")")
 
   instruction BitClrImm : BitOpImmFormat =   {
     R(d5) := R(s5) & VADL::not(1 as Word << imm)
@@ -4314,7 +4314,7 @@ match reg with
   , minop = 0b001
   }
 
-  assembly BitClrImm = (AsmR(d5), " = ", "clrbit", "(", AsmR(s5), ",", ("#", decimal(imm)), ")")
+  assembly BitClrImm = (AsmR(d5), " = ", "clrbit", "(", AsmR(s5), ",", ("#", sdec(imm)), ")")
 
   instruction BitToggleImm : BitOpImmFormat =   {
     R(d5) := R(s5) ^ 1 as Word << imm
@@ -4329,7 +4329,7 @@ match reg with
   , minop = 0b010
   }
 
-  assembly BitToggleImm = (AsmR(d5), " = ", "togglebit", "(", AsmR(s5), ",", ("#", decimal(imm)), ")")
+  assembly BitToggleImm = (AsmR(d5), " = ", "togglebit", "(", AsmR(s5), ",", ("#", sdec(imm)), ")")
 
   format TransferPRFormat: Word =
   { iclass	 [31..28]

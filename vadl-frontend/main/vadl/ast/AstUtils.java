@@ -71,10 +71,6 @@ class AstUtils {
     if (pseudoRewrites.containsKey(name)) {
       var signed = argTypes.stream().anyMatch(t -> t instanceof SIntType);
       name = pseudoRewrites.get(name).get(signed ? 0 : 1);
-    } else if (name.equals("decimal")) {
-      // TODO: Remove this once all decimal calls were replaced by s/udec in the VADL specs (#409)
-      // set decimal to be an alias of sdec
-      name = "sdec";
     }
 
     final var candidates = nameLookupTable.get(name);

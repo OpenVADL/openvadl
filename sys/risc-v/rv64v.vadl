@@ -139,7 +139,7 @@ instruction set architecture RV64IMV extending RV64IMZicsr = {
     $vxi(
       $OPVInstr ($name; "VV"; $binFun(V(vs2)(i), V(vs1)(i));          register(vs1);  $funct6; 0b000);
       $OPVInstr ($name; "VX"; $binFun(V(vs2)(i), X(rs1) as BElem);    register(rs1);  $funct6; 0b100);
-      $OPVInstr ($name; "VI"; $binFun(V(vs2)(i), imm as SInt<ESIZE>); decimal(imm);   $funct6; 0b011)
+      $OPVInstr ($name; "VI"; $binFun(V(vs2)(i), imm as SInt<ESIZE>); sdec(imm);   $funct6; 0b011)
     )
   }
 
@@ -156,7 +156,7 @@ instruction set architecture RV64IMV extending RV64IMZicsr = {
     $vxi(
       $OPVCmpInstr ($name; "VV"; (V(vs2)(i) $binCmp V(vs1)(i) )         ; register(vs1);  $funct6; 0b000);
       $OPVCmpInstr ($name; "VX"; (V(vs2)(i) $binCmp X(rs1) as BElem)    ; register(rs1);  $funct6; 0b100);
-      $OPVCmpInstr ($name; "VI"; (V(vs2)(i) $binCmp imm as SInt<ESIZE>) ; decimal(imm);   $funct6; 0b011)
+      $OPVCmpInstr ($name; "VI"; (V(vs2)(i) $binCmp imm as SInt<ESIZE>) ; sdec(imm);   $funct6; 0b011)
     )
   }
 

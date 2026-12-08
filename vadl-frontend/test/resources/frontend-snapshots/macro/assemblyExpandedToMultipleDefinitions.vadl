@@ -19,7 +19,7 @@ instruction set architecture TEST = {
   encoding Two = {field = 2}
 
   // This line caused the issue before
-  assembly One, Two = (mnemonic, " ", decimal(field))
+  assembly One, Two = (mnemonic, " ", sdec(field))
 }
 
 
@@ -94,7 +94,7 @@ instruction set architecture TEST = {
 //    . : ' Identifier name: "mnemonic" type: String
 //    . : ' StringLiteral literal: " " (" ") type: String
 //    . : ' CallIndexExpr type: String
-//    . : ' | Identifier name: "decimal" type: null
+//    . : ' | Identifier name: "sdec" type: null
 //    . : ' | ArgsIndices
 //    . : ' | . Identifier name: "field" type: Bits<32>
 //    . AssemblyDefinition
@@ -102,7 +102,7 @@ instruction set architecture TEST = {
 //    . : ' Identifier name: "mnemonic" type: String
 //    . : ' StringLiteral literal: " " (" ") type: String
 //    . : ' CallIndexExpr type: String
-//    . : ' | Identifier name: "decimal" type: null
+//    . : ' | Identifier name: "sdec" type: null
 //    . : ' | ArgsIndices
 //    . : ' | . Identifier name: "field" type: Bits<64>
 //

@@ -77,7 +77,7 @@ instruction set architecture RV3264IM = {
   instruction ADDI : Itype =
     X(rd) := ((X(rs1) as SInt) + (immS as SInt)) as Regs
   encoding ADDI = { opcode = 0b001'0011, funct3 = 0b000 }
-  assembly ADDI = (mnemonic, " ", register(rd), ",", register(rs1), ",", decimal(imm))
+  assembly ADDI = (mnemonic, " ", register(rd), ",", register(rs1), ",", sdec(imm))
 
   instruction ADD : Rtype =
     X(rd) := ((X(rs1) as Bits) + (X(rs2) as Bits)) as Regs
@@ -92,14 +92,14 @@ instruction set architecture RV3264IM = {
   instruction SLLI : Ftype =
     X(rd) := ((X(rs1) as UInt) << shamt) as Regs
   encoding SLLI = { opcode = 0b001'0011, zero = 0, funct3 = 0b001, funct2 = 0b00 }
-  assembly SLLI = (mnemonic, " ", register(rd), ",", register(rs1), ",", decimal(sft))
+  assembly SLLI = (mnemonic, " ", register(rd), ",", register(rs1), ",", sdec(sft))
 
   // Expected labels: AND (register and immediate) and SLLI (shift by immediate).
   instruction UBFIZ : BFtype =
     X(rd) := (((X(rs1) & maskZ) as UInt) << shamt) as Regs
   encoding UBFIZ = { opcode = 0b010'1011, funct3 = 0b000 }
-  assembly UBFIZ = (mnemonic, " ", register(rd), ",", register(rs1), ",", decimal(mask), ",",
-                    decimal(sft))
+  assembly UBFIZ = (mnemonic, " ", register(rd), ",", register(rs1), ",", sdec(mask), ",",
+                    sdec(sft))
 
   model JLinkInstr (name : Id, iFormat : Id, reg : Ex, opcode : Encs, asm : Ex) : IsaDefs = {
     instruction $name : $iFormat =                     // jump and link (register)
@@ -108,7 +108,7 @@ instruction set architecture RV3264IM = {
         X(rd) := retaddr
         }
     encoding $name = {$opcode}
-    assembly $name = (mnemonic, " ", register(rd), ",", decimal(imm), $asm)
+    assembly $name = (mnemonic, " ", register(rd), ",", sdec(imm), $asm)
     }
 
   $JLinkInstr (JAL  ; Jtype ; PC     ; opcode = 0b110'1111 ; "") // jump and link
@@ -142,7 +142,7 @@ instruction set architecture RV3264IM = {
   {
       JAL{ rd = 0 as Bits5, imm = offset }
   }
-  assembly J = (mnemonic, " ", decimal( offset ))
+  assembly J = (mnemonic, " ", sdec( offset ))
 }
 
 instruction set architecture RV32IM extending RV3264IM = {}

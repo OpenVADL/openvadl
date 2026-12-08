@@ -327,7 +327,7 @@ instruction set architecture RV64IMFD extending RV64IMZicsr = {
         let bytes = $size.size / 8 in
           F(rd) := $NaNBox($size ; MEM<bytes>(addr) as $size.fTy) as FRegs
     encoding $name = {opcode = 0b000'0111, funct3 = $funct3}
-    assembly $name = (mnemonic, " ", register(rd), ",", decimal(imm as SInt<12>), "(", register(rs1), ")")
+    assembly $name = (mnemonic, " ", register(rd), ",", sdec(imm as SInt<12>), "(", register(rs1), ")")
   }
 
   model FStypeInstr (name : Id, size : FSizeRec, funct3 : Bin) : IsaDefs = {
@@ -336,7 +336,7 @@ instruction set architecture RV64IMFD extending RV64IMZicsr = {
         let bytes = $size.size / 8 in
           MEM<bytes>(addr) := F(rs2) as $size.bTy
     encoding $name = {opcode = 0b010'0111, funct3 = $funct3}
-    assembly $name = (mnemonic, " ", register(rs2), ",", decimal(imm as SInt<12>), "(", register(rs1), ")")
+    assembly $name = (mnemonic, " ", register(rs2), ",", sdec(imm as SInt<12>), "(", register(rs1), ")")
   }
 
   model FR4typeInstr (name : Id, size : FSizeRec, fun : Id, rm : Ex, opcode : Bin) : IsaDefs = {

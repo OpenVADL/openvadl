@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import vadl.ast.nodes.AliasDefinition;
 import vadl.ast.nodes.AnnotationDefinition;
@@ -97,6 +98,9 @@ import vadl.utils.WithLocation;
 @SuppressWarnings("MissingJavadocType")
 public class SymbolTable {
 
+  private static final Map<String, List<String>> DEPRECATED_BUILTINS =
+      Map.of("decimal", List.of("sdec", "udec"));
+
   // Collecting names is expensive and providing many suggestions makes levenshtein slower.
   private static final int MAX_COLLECTED_NAME_SUGGESTIONS = 400;
 
@@ -132,8 +136,6 @@ public class SymbolTable {
     builtinNames.add("start");
     builtinNames.add("executable");
     builtinNames.add("halt");
-    // TODO: Remove this once migration of decimal to sdec is done for all specs #409
-    builtinNames.add("decimal");
   }
 
   public SymbolTable() {
@@ -655,15 +657,22 @@ public class SymbolTable {
 
   private void reportUnkownError(String type, String actual, WithLocation locatable,
                                  @Nullable List<String> suggestions) {
+    var replacements = type.equals("Symbol") ? DEPRECATED_BUILTINS.get(actual) : null;
+    var suggestedNames = replacements == null ? suggestions : Stream.concat(
+        replacements.stream(), Stream.ofNullable(suggestions).flatMap(List::stream))
+        .distinct()
+        .toList();
 
     errors.add(error("Unknown %s: \"%s\"".formatted(type, actual), locatable)
         .locationDescription(locatable,
             "No %s with this name exists.", type
         )
+        .applyIf(replacements != null,
+            (builder) -> builder.note("The `%s` builtin has been deprecated.", actual))
         .applyIf(errors.size() < MAX_DIAGNOSTICS_WITH_NAME_SUGGESTIONS
-                && suggestions != null
-                && !suggestions.isEmpty(),
-            (builder) -> builder.suggestions(requireNonNull(suggestions)))
+                && suggestedNames != null
+                && !suggestedNames.isEmpty(),
+            (builder) -> builder.suggestions(requireNonNull(suggestedNames)))
         .build()
     );
   }

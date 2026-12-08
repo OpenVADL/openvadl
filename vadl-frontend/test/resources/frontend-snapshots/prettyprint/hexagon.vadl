@@ -76,20 +76,20 @@ instruction set architecture QDSP6 =
   // R1:0, R3:2, ... R29:28, R31:30
   // C1:0, C3:2, ... C29:28, C31:30
 
-  function AsmR (reg: Index) -> String = ("R", decimal(reg))
-  function AsmRR(reg: Index) -> String = ("R", decimal(reg+1), ":", decimal(reg))
-  function AsmC (reg: Index) -> String = ("C", decimal(reg))
-  function AsmCC(reg: Index) -> String = ("C", decimal(reg+1), ":", decimal(reg))
-  function AsmP (reg: PredicateIndex) -> String = ("P", decimal(reg))
-  function AsmImmU(v: UWord) -> String = ("#", decimal(v), ")")
-  function AsmImmUX(v: UWord) -> String = ("##", decimal(v), ")")
-  function AsmImmS(v: SWord) -> String = ("#", decimal(v), ")")
-  function AsmImmSX(v: SWord) -> String = ("##", decimal(v), ")")
-  function AsmImmextS(v: Word) -> String = ("immext(#", decimal(v), ")")
-  function AsmImmextU(v: Word) -> String = ("immext(#", decimal(v), ")")
-  function AsmAddrAbsSet (reg: Index, imm6: UInt<6>) -> String = ("(",AsmR(reg),"=#",decimal(imm6),")")
-  function AsmAddrGPRel  (imm16: UInt<16>) -> String = ("(gp+#",decimal(imm16),")")
-  function AsmAddrRegRel (reg: Index, imm11: SInt<11>) -> String = ("(",AsmR(reg),"+#",decimal(imm11),")")
+  function AsmR (reg: Index) -> String = ("R", sdec(reg))
+  function AsmRR(reg: Index) -> String = ("R", sdec(reg+1), ":", sdec(reg))
+  function AsmC (reg: Index) -> String = ("C", sdec(reg))
+  function AsmCC(reg: Index) -> String = ("C", sdec(reg+1), ":", sdec(reg))
+  function AsmP (reg: PredicateIndex) -> String = ("P", sdec(reg))
+  function AsmImmU(v: UWord) -> String = ("#", sdec(v), ")")
+  function AsmImmUX(v: UWord) -> String = ("##", sdec(v), ")")
+  function AsmImmS(v: SWord) -> String = ("#", sdec(v), ")")
+  function AsmImmSX(v: SWord) -> String = ("##", sdec(v), ")")
+  function AsmImmextS(v: Word) -> String = ("immext(#", sdec(v), ")")
+  function AsmImmextU(v: Word) -> String = ("immext(#", sdec(v), ")")
+  function AsmAddrAbsSet (reg: Index, imm6: UInt<6>) -> String = ("(",AsmR(reg),"=#",sdec(imm6),")")
+  function AsmAddrGPRel  (imm16: UInt<16>) -> String = ("(gp+#",sdec(imm16),")")
+  function AsmAddrRegRel (reg: Index, imm11: SInt<11>) -> String = ("(",AsmR(reg),"+#",sdec(imm11),")")
   function AsmPred (reg: PredicateIndex, neg: Bool, dotnew: Bool) -> String =
     ("if(",
       (if neg then "!" as String else "" as String),
@@ -226,10 +226,10 @@ instruction set architecture QDSP6 =
     assembly $name = ($asmprefix, AsmR($dst), $asmpostfix, " = ", $asm)
   }
 
-  $TransferBase( TransferImmLow ; TransferImmHalfFormat; rs=0b0, majop=0b001, minop=0b1  ; ""              ; ".L"; x5; (R(x5) & 0xFFFF0000) | (immU as UInt<32>);            ("#", decimal(immU)))
-  $TransferBase( TransferImmHigh; TransferImmHalfFormat; rs=0b0, majop=0b010, minop=0b1  ; ""              ; ".H"; x5; (R(x5) & 0x0000FFFF) | ((immU as UInt<32>) << 16);    ("#", decimal(immU)))
-  $TransferBase( TransferImm    ; TransferImmFormat    ; rs=0b1, majop=0b000             ; ""              ; ""  ; d5; immS;                                                 ("#", decimal(immS)))
-  $TransferBase( TransferImmX   ; TransferImmXFormat   ; rs=0b1, majop=0b000, iclassX=0  ; AsmImmextU(immX as Word); ""  ; d5; immS;                                                 ("#", decimal(immS)))
+  $TransferBase( TransferImmLow ; TransferImmHalfFormat; rs=0b0, majop=0b001, minop=0b1  ; ""              ; ".L"; x5; (R(x5) & 0xFFFF0000) | (immU as UInt<32>);            ("#", sdec(immU)))
+  $TransferBase( TransferImmHigh; TransferImmHalfFormat; rs=0b0, majop=0b010, minop=0b1  ; ""              ; ".H"; x5; (R(x5) & 0x0000FFFF) | ((immU as UInt<32>) << 16);    ("#", sdec(immU)))
+  $TransferBase( TransferImm    ; TransferImmFormat    ; rs=0b1, majop=0b000             ; ""              ; ""  ; d5; immS;                                                 ("#", sdec(immS)))
+  $TransferBase( TransferImmX   ; TransferImmXFormat   ; rs=0b1, majop=0b000, iclassX=0  ; AsmImmextU(immX as Word); ""  ; d5; immS;                                                 ("#", sdec(immS)))
   $TransferBase( TransferReg    ; StandardFormat       ; c=0b0, majop=0b0000, minop=0b011; ""              ; ""  ; d5; R(s5);                                                AsmR(s5))
 
   format AddImmFormat : Word =
@@ -269,11 +269,11 @@ instruction set architecture QDSP6 =
     assembly $name = (AsmR(d5), " = ", AsStr(op), "(", $asm, ")")
   }
 
-  $ALUBase ( AddImm    ; AddImmFormat ; iclass=0b1011                               ; add   ; R(s5); extendS(imm as SWord) ; (AsmR(s5),",#",decimal(imm)) )
+  $ALUBase ( AddImm    ; AddImmFormat ; iclass=0b1011                               ; add   ; R(s5); extendS(imm as SWord) ; (AsmR(s5),",#",sdec(imm)) )
   $ALUBase ( AddReg    ; ALURegFormat ; iclass=0b1111, p=0, majop=0b011, minop=0b000; add   ; R(s5); R(t5)        ; (AsmR(s5),"," ,AsmR(t5))     )
   // TODO @nmischkulnig missing builtin VADL::satadd
   // $AddBase ( AddRegSat ; ALURegFormat ; iclass=0b1111, p=0, majop=0b110, minop=0b010; satadd; R(s5)         ; R(t5); (AsmR(s5),",#",AsmR(t5))     )
-  $ALUBase ( SubImm    ; ALUImmFormat ; iclass=0b0111,      majop=0b0110, minop=0b01; sub   ; extendS(imm as SWord)  ; R(s5); (decimal(imm),",#",AsmR(s5)))
+  $ALUBase ( SubImm    ; ALUImmFormat ; iclass=0b0111,      majop=0b0110, minop=0b01; sub   ; extendS(imm as SWord)  ; R(s5); (sdec(imm),",#",AsmR(s5)))
   $ALUBase ( SubReg    ; ALURegFormat ; iclass=0b1111, p=0, majop=0b011, minop=0b001; sub   ; R(t5)         ; R(s5); (AsmR(t5),"," ,AsmR(s5))    )
   // TODO @nmischkulnig missing builtin VADL::satsub
   // $ALUBase ( SubRegSat ; ALURegFormat ; iclass=0b1111, p=0, majop=0b110, minop=0b110; satsub; R(t5)         ; R(s5); (AsmR(t5),"#", AsmR(s5))    )
@@ -283,8 +283,8 @@ instruction set architecture QDSP6 =
   $ALUBase( XorReg ; StandardFormat; iclass = 0b1111, majop = 0b0001, minop = 0b011 ; xor ;           R(s5)  ; R(t5)       ; (AsmR(s5),"," ,AsmR(t5)) )
   $ALUBase( AndNReg; StandardFormat; iclass = 0b1111, majop = 0b0001, minop = 0b100 ; and ; VADL::not(R(s5)) ; R(t5)       ; (AsmR(t5),",~",AsmR(s5)) )
   $ALUBase( OrNReg ; StandardFormat; iclass = 0b1111, majop = 0b0001, minop = 0b101 ; or  ; VADL::not(R(s5)) ; R(t5)       ; (AsmR(t5),",~",AsmR(s5)) )
-  $ALUBase( AndImm ; ALUImmFormat  ; iclass = 0b0111, majop = 0b0110, minop = 0b00  ; and ;           R(s5)  ; extendS(imm as SWord); (AsmR(s5),",#",decimal(imm)) )
-  $ALUBase( OrImm  ; ALUImmFormat  ; iclass = 0b0111, majop = 0b0110, minop = 0b10  ; or  ;           R(s5)  ; extendS(imm as SWord); (AsmR(s5),",#",decimal(imm)) )
+  $ALUBase( AndImm ; ALUImmFormat  ; iclass = 0b0111, majop = 0b0110, minop = 0b00  ; and ;           R(s5)  ; extendS(imm as SWord); (AsmR(s5),",#",sdec(imm)) )
+  $ALUBase( OrImm  ; ALUImmFormat  ; iclass = 0b0111, majop = 0b0110, minop = 0b10  ; or  ;           R(s5)  ; extendS(imm as SWord); (AsmR(s5),",#",sdec(imm)) )
 
   [ operation: ALU32 ]
   instruction Nop : StandardFormat = {}
@@ -345,13 +345,13 @@ instruction set architecture QDSP6 =
     assembly $name = (AsmP(d2), "=", $asm)
   }
 
-  $CmpBase( CmpImmEq  ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b00, neg = 0b0;  (R(s5) = extendS(immS)); ( "cmp.eq(" ,AsmR(s5),",#",decimal(immS),")") )
-  $CmpBase( CmpImmNeq ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b00, neg = 0b1; !(R(s5) = extendS(immS)); ("!cmp.eq(" ,AsmR(s5),",#",decimal(immS),")") )
-  $CmpBase( CmpImmGt  ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b01, neg = 0b0;  (R(s5) as SInt) > extendS(immS); ( "cmp.gt(" ,AsmR(s5),",#",decimal(immS),")") )
+  $CmpBase( CmpImmEq  ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b00, neg = 0b0;  (R(s5) = extendS(immS)); ( "cmp.eq(" ,AsmR(s5),",#",sdec(immS),")") )
+  $CmpBase( CmpImmNeq ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b00, neg = 0b1; !(R(s5) = extendS(immS)); ("!cmp.eq(" ,AsmR(s5),",#",sdec(immS),")") )
+  $CmpBase( CmpImmGt  ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b01, neg = 0b0;  (R(s5) as SInt) > extendS(immS); ( "cmp.gt(" ,AsmR(s5),",#",sdec(immS),")") )
   // TODO: Reenable this macro call
-  //$CmpBase( CmpImmLte ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b01, neg = 0b1; !(R(s5) as SInt) > extendS(immS); ("!cmp.gt(" ,AsmR(s5),",#",decimal(immS),")") )
-  $CmpBase( CmpImmGtu ; CmpImmUFormat; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b100, neg = 0b0; (R(s5) as UInt) > extendU(immU); ( "cmp.gtu(",AsmR(s5),",#",decimal(immU),")") )
-  $CmpBase( CmpImmLteu; CmpImmUFormat; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b100, neg = 0b1; (R(s5) as UInt) > extendU(immU); ("!cmp.gtu(",AsmR(s5),",#",decimal(immU),")") )
+  //$CmpBase( CmpImmLte ; CmpImmFormat ; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b01, neg = 0b1; !(R(s5) as SInt) > extendS(immS); ("!cmp.gt(" ,AsmR(s5),",#",sdec(immS),")") )
+  $CmpBase( CmpImmGtu ; CmpImmUFormat; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b100, neg = 0b0; (R(s5) as UInt) > extendU(immU); ( "cmp.gtu(",AsmR(s5),",#",sdec(immU),")") )
+  $CmpBase( CmpImmLteu; CmpImmUFormat; iclass = 0b0111, rs=0, majop = 0b101, minop = 0b100, neg = 0b1; (R(s5) as UInt) > extendU(immU); ("!cmp.gtu(",AsmR(s5),",#",sdec(immU),")") )
 
   $CmpBase( CmpRegEq  ; CmpRegFormat; iclass = 0b1111, p=0, majop = 0b010, minop = 0b00, neg = 0b0;  (R(s5) = R(t5)); ( "cmp.eq(" ,AsmR(s5),",",AsmR(t5),")") )
   $CmpBase( CmpRegNeq ; CmpRegFormat; iclass = 0b1111, p=0, majop = 0b010, minop = 0b00, neg = 0b1; !(R(s5) = R(t5)); ("!cmp.eq(" ,AsmR(s5),",",AsmR(t5),")") )
@@ -417,10 +417,10 @@ instruction set architecture QDSP6 =
     assembly $name = (AsmRR(d5), "=combine(", $asm, ")")
   }
 
-  $CombineDoubleBase( CombineDoubleRegImm; CombineRegImmFormat; iclass=0b0111, rs=0, majop=0b011, minop=0b00, op=1; R(rs); extendS(immS); (AsmR(rs as Index),",#",decimal(immS)))
-  $CombineDoubleBase( CombineDoubleImmReg; CombineRegImmFormat; iclass=0b0111, rs=0, majop=0b011, minop=0b01, op=1; extendS(immS); R(rs); ("#",decimal(immS),",",AsmR(rs as Index)))
-  $CombineDoubleBase( CombineDoubleImmSS ; CombineImmFormat   ; iclass=0b0111, rs=1, majop=0b100, minop=0b0 ; extendS(immhighS); immlowS; ("#",decimal(immhighS),",#",decimal(immlowS)))
-  $CombineDoubleBase( CombineDoubleImmSU ; CombineImmFormat   ; iclass=0b0111, rs=1, majop=0b100, minop=0b1 ; extendS(immhighS); immlowU; ("#",decimal(immhighS),",#",decimal(immlowU)))
+  $CombineDoubleBase( CombineDoubleRegImm; CombineRegImmFormat; iclass=0b0111, rs=0, majop=0b011, minop=0b00, op=1; R(rs); extendS(immS); (AsmR(rs as Index),",#",sdec(immS)))
+  $CombineDoubleBase( CombineDoubleImmReg; CombineRegImmFormat; iclass=0b0111, rs=0, majop=0b011, minop=0b01, op=1; extendS(immS); R(rs); ("#",sdec(immS),",",AsmR(rs as Index)))
+  $CombineDoubleBase( CombineDoubleImmSS ; CombineImmFormat   ; iclass=0b0111, rs=1, majop=0b100, minop=0b0 ; extendS(immhighS); immlowS; ("#",sdec(immhighS),",#",sdec(immlowS)))
+  $CombineDoubleBase( CombineDoubleImmSU ; CombineImmFormat   ; iclass=0b0111, rs=1, majop=0b100, minop=0b1 ; extendS(immhighS); immlowU; ("#",sdec(immhighS),",#",sdec(immlowU)))
 
   $CombineWordBase  ( CombineWordRegHH   ; CombineRegWordFormat; iclass=0b1111, p=0, majop=0b011, minop=0b100 ; R(t5) >> 16; R(s5) >> 16; (AsmR(t5),".H,",AsmR(s5),".H"))
   $CombineWordBase  ( CombineWordRegHL   ; CombineRegWordFormat; iclass=0b1111, p=0, majop=0b011, minop=0b101 ; R(t5) >> 16; R(s5)      ; (AsmR(t5),".H,",AsmR(s5),".L"))
@@ -467,10 +467,10 @@ instruction set architecture QDSP6 =
     assembly $name = ($asmprefix, AsmR(d5), " = ", AsStr($op), "(", $asm, ")")
   }
 
-  $ALUPredBase( AddImmPredPos; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=0, dn=0; add; R(s5); extendS(immS as SWord); AsmPred(u2, false, false); (AsmR(s5),",#",decimal(immS));  testpred(u2))
-  // $ALUPredBase( AddImmPred; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=0, dn=1; add; R(s5); extendS(immS as SWord); AsmPred(u2, false, true ); (AsmR(s5),",#",decimal(immS));  testpred(u2))
-  $ALUPredBase( AddImmPredNeg; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=1, dn=0; add; R(s5); extendS(immS as SWord); AsmPred(u2, true , false); (AsmR(s5),",#",decimal(immS)); !testpred(u2))
-  // $ALUPredBase( AddImmPred; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=1, dn=1; add; R(s5); extendS(immS as SWord); AsmPred(u2, true , true ); (AsmR(s5),",#",decimal(immS)); !testpred(u2))
+  $ALUPredBase( AddImmPredPos; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=0, dn=0; add; R(s5); extendS(immS as SWord); AsmPred(u2, false, false); (AsmR(s5),",#",sdec(immS));  testpred(u2))
+  // $ALUPredBase( AddImmPred; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=0, dn=1; add; R(s5); extendS(immS as SWord); AsmPred(u2, false, true ); (AsmR(s5),",#",sdec(immS));  testpred(u2))
+  $ALUPredBase( AddImmPredNeg; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=1, dn=0; add; R(s5); extendS(immS as SWord); AsmPred(u2, true , false); (AsmR(s5),",#",sdec(immS)); !testpred(u2))
+  // $ALUPredBase( AddImmPred; AddPredImmFormat; iclass=0b0111, rs=0, majop=0b100, ps=1, dn=1; add; R(s5); extendS(immS as SWord); AsmPred(u2, true , true ); (AsmR(s5),",#",sdec(immS)); !testpred(u2))
 
   $ALUPredBase( AddRegPredPos; ALUPredRegFormat; iclass=0b1111, p=1, majop=0b011, minop=0b00, dn=0, ps=0; add; R(s5); R(t5); AsmPred(u2, false, false); (AsmR(s5),",",AsmR(t5));  testpred(u2))
   $ALUPredBase( AddRegPredNeg; ALUPredRegFormat; iclass=0b1111, p=1, majop=0b011, minop=0b00, dn=0, ps=1; add; R(s5); R(t5); AsmPred(u2, true , false); (AsmR(s5),",",AsmR(t5)); !testpred(u2))
@@ -671,7 +671,7 @@ instruction set architecture QDSP6 =
       }
     }
     encoding $name = { $encs }
-    assembly $name = ($asmprefix, "jump", $asmpostfix, " ", decimal(immS))
+    assembly $name = ($asmprefix, "jump", $asmpostfix, " ", sdec(immS))
   }
 
   $JumpImmBase( JumpImm         ; JumpImmFormat    ; iclass = 0b0101, op = 0b100; ""; ""; true )
@@ -705,7 +705,7 @@ instruction set architecture QDSP6 =
       }
     }
     encoding $name = { iclass = 0b0101, $encs }
-    assembly $name = ($asm, "call #", decimal(imm))
+    assembly $name = ($asm, "call #", sdec(imm))
   }
 
   // Hexagon V60/V61 Programmer's Reference Manual p. 238
@@ -776,7 +776,7 @@ instruction set architecture QDSP6 =
       }
     }
     encoding $name = { iclass=0b0001, neg=$neg, d1=$p, $encs }
-    assembly $name = (AsmP($p), "=", $asmPred, "; ", AsmPred($p, $neg, true), " jump:", $asmHint, " #", decimal(dispS))
+    assembly $name = (AsmP($p), "=", $asmPred, "; ", AsmPred($p, $neg, true), " jump:", $asmHint, " #", sdec(dispS))
   }
   model CmpJump ( name: Id, iformat: Id, encs: Encs, predEx: Ex, asmPred: Ex ) : IsaDefs = {
     $CmpJumpBase( AsId($name, "P0", "Pos", "NT"); $iformat; hint=0, $encs; 0; 0;  ($predEx); $asmPred; "nt" )
@@ -792,9 +792,9 @@ instruction set architecture QDSP6 =
   $CmpJump( CmpJumpEqMinus1; CmpJumpFormat   ; op=0b001100;  R(s5)          =  -1            ; ("cmp.eq(",AsmR(s5),"#-1)") )
   $CmpJump( CmpJumpGtMinus1; CmpJumpFormat   ; op=0b001101; (R(s5) as SInt) > (-1 as SWord)  ; ("cmp.gt(",AsmR(s5),"#-1)") )
   $CmpJump( CmpJumpTstBit0 ; CmpJumpFormat   ; op=0b001111; (R(s5) & 0b1)   = 1              ; ("tstbit(",AsmR(s5),"#0)") )
-  $CmpJump( CmpJumpEqImm   ; CmpJumpImmFormat; op=0b0000  ;  R(s5)          = immU           ; ("cmp.eq(",AsmR(s5),"#",decimal(immU),")") )
-  $CmpJump( CmpJumpGtImm   ; CmpJumpImmFormat; op=0b0001  ; (R(s5)(15..0) as UWord) > immU   ; ("cmp.gt(",AsmR(s5),"#",decimal(immU),")") )
-  $CmpJump( CmpJumpGtuImm  ; CmpJumpImmFormat; op=0b0010  ; (R(s5) as UInt) > immU           ; ("cmp.gtu(",AsmR(s5),"#",decimal(immU),")") )
+  $CmpJump( CmpJumpEqImm   ; CmpJumpImmFormat; op=0b0000  ;  R(s5)          = immU           ; ("cmp.eq(",AsmR(s5),"#",sdec(immU),")") )
+  $CmpJump( CmpJumpGtImm   ; CmpJumpImmFormat; op=0b0001  ; (R(s5)(15..0) as UWord) > immU   ; ("cmp.gt(",AsmR(s5),"#",sdec(immU),")") )
+  $CmpJump( CmpJumpGtuImm  ; CmpJumpImmFormat; op=0b0010  ; (R(s5) as UInt) > immU           ; ("cmp.gtu(",AsmR(s5),"#",sdec(immU),")") )
   $CmpJump( CmpJumpEqReg   ; CmpJumpRegFormat; op=0b01000 ;  R(s5)          = R(t5)          ; ("cmp.eq(",AsmR(s5),"",AsmR(t5),")") )
   $CmpJump( CmpJumpGtReg   ; CmpJumpRegFormat; op=0b01001 ; (R(s5) as SInt) > (R(t5) as SInt); ("cmp.gt(",AsmR(s5),"",AsmR(t5),")") )
   $CmpJump( CmpJumpGtuReg  ; CmpJumpRegFormat; op=0b01010 ; (R(s5)(15..0) as UWord) > R(t5)  ; ("cmp.gtu(",AsmR(s5),"",AsmR(t5),")") )
@@ -1018,7 +1018,7 @@ instruction set architecture QDSP6 =
       if $pred then MEM<$size>( R(s5) + scaledImmU(immOffsetU as SWord, $scale) ) := $imm
     }
     encoding $name = { iclass = 0b0011, type=MemoryAccessType::$type, $encs }
-    assembly $name = ($asmprefix,"(",AsmR(s5),"+#",decimal(scaledImmU(immOffsetU as SWord, $scale)),")", "=#", decimal($imm))
+    assembly $name = ($asmprefix,"(",AsmR(s5),"+#",sdec(scaledImmU(immOffsetU as SWord, $scale)),")", "=#", sdec($imm))
   }
 
   $StoreImmSizeBase( StoreImmByte ; StoreImmFormat ; Byte;            amode = 0b110 ; 1 ; 0; immS as SByte; "memb" ; true )
@@ -1090,7 +1090,7 @@ instruction set architecture QDSP6 =
       R(x5) := VADL::$op(immU, VADL::$shiftop(R(x5), shiftU) as UInt)
     }
     encoding $name = { iclass=0b1101, regtype=0b1110, $encs }
-    assembly $name = (AsmR(x5), " = ", AsStr($op), "(#", decimal(immU), AsStr($shiftop), "(", AsmR(x5), "#", decimal(shiftU), "))")
+    assembly $name = (AsmR(x5), " = ", AsStr($op), "(#", sdec(immU), AsStr($shiftop), "(", AsmR(x5), "#", sdec(shiftU), "))")
   }
 
   $ALUImmShifted ( AddImmAsl ; majop=0b010 ; add ; lsl )
@@ -1130,9 +1130,9 @@ instruction set architecture QDSP6 =
     encoding $name = { $encs }
     assembly $name = (AsmR(d5), " = ", $asmfunc, "(", AsmR(s5), ",", $asmRhs, ")")
   }
-  $BitOp( BitSetImm   ;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b000 ; R(s5) |          ((1 as Word) << imm) ; "setbit"    ; ("#",decimal(imm)) )
-  $BitOp( BitClrImm   ;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b001 ; R(s5) & VADL::not((1 as Word) << imm) ; "clrbit"    ; ("#",decimal(imm)) )
-  $BitOp( BitToggleImm;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b010 ; R(s5) ^          ((1 as Word) << imm) ; "togglebit" ; ("#",decimal(imm)) )
+  $BitOp( BitSetImm   ;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b000 ; R(s5) |          ((1 as Word) << imm) ; "setbit"    ; ("#",sdec(imm)) )
+  $BitOp( BitClrImm   ;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b001 ; R(s5) & VADL::not((1 as Word) << imm) ; "clrbit"    ; ("#",sdec(imm)) )
+  $BitOp( BitToggleImm;BitOpImmFormat; iclass=0b1000, regtype=0b1100, majop=0b11, op=0b00, minop=0b010 ; R(s5) ^          ((1 as Word) << imm) ; "togglebit" ; ("#",sdec(imm)) )
 
   // TODO @nmischkulnig: not entirely sure what they mean:
   // "If a register is used to indicate the bit position, and the value of the least-significant 7
@@ -1571,46 +1571,46 @@ processor CPU implements QDSP6 with ABI =
 //    program counter PC: Address
 //
 //    function AsmR(reg : Index) -> String =
-//      ("R", decimal(reg))
+//      ("R", sdec(reg))
 //
 //    function AsmRR(reg : Index) -> String =
-//      ("R", decimal(reg + 1), ":", decimal(reg))
+//      ("R", sdec(reg + 1), ":", sdec(reg))
 //
 //    function AsmC(reg : Index) -> String =
-//      ("C", decimal(reg))
+//      ("C", sdec(reg))
 //
 //    function AsmCC(reg : Index) -> String =
-//      ("C", decimal(reg + 1), ":", decimal(reg))
+//      ("C", sdec(reg + 1), ":", sdec(reg))
 //
 //    function AsmP(reg : PredicateIndex) -> String =
-//      ("P", decimal(reg))
+//      ("P", sdec(reg))
 //
 //    function AsmImmU(v : UWord) -> String =
-//      ("#", decimal(v), ")")
+//      ("#", sdec(v), ")")
 //
 //    function AsmImmUX(v : UWord) -> String =
-//      ("##", decimal(v), ")")
+//      ("##", sdec(v), ")")
 //
 //    function AsmImmS(v : SWord) -> String =
-//      ("#", decimal(v), ")")
+//      ("#", sdec(v), ")")
 //
 //    function AsmImmSX(v : SWord) -> String =
-//      ("##", decimal(v), ")")
+//      ("##", sdec(v), ")")
 //
 //    function AsmImmextS(v : Word) -> String =
-//      ("immext(#", decimal(v), ")")
+//      ("immext(#", sdec(v), ")")
 //
 //    function AsmImmextU(v : Word) -> String =
-//      ("immext(#", decimal(v), ")")
+//      ("immext(#", sdec(v), ")")
 //
 //    function AsmAddrAbsSet(reg : Index, imm6 : UInt<6>) -> String =
-//      ("(", AsmR(reg), "=#", decimal(imm6), ")")
+//      ("(", AsmR(reg), "=#", sdec(imm6), ")")
 //
 //    function AsmAddrGPRel(imm16 : UInt<16>) -> String =
-//      ("(gp+#", decimal(imm16), ")")
+//      ("(gp+#", sdec(imm16), ")")
 //
 //    function AsmAddrRegRel(reg : Index, imm11 : SInt<11>) -> String =
-//      ("(", AsmR(reg), "+#", decimal(imm11), ")")
+//      ("(", AsmR(reg), "+#", sdec(imm11), ")")
 //
 //    function AsmPred(reg : PredicateIndex, neg : Bool, dotnew : Bool) -> String =
 //      ("if(", if neg
@@ -1750,28 +1750,28 @@ processor CPU implements QDSP6 with ABI =
 //      R(x5) := R(x5) & 0xFFFF0000 | immU as UInt<32>
 //    }
 //    encoding TransferImmLow = {iclass = 0b0111, rs = 0b0, majop = 0b001, minop = 0b1}
-//    assembly TransferImmLow = ("", AsmR(x5), ".L", " = ", ("#", decimal(immU)))
+//    assembly TransferImmLow = ("", AsmR(x5), ".L", " = ", ("#", sdec(immU)))
 //
 //    [operation : ALU32]
 //    instruction TransferImmHigh : TransferImmHalfFormat = {
 //      R(x5) := R(x5) & 0x0000FFFF | immU as UInt<32> << 16
 //    }
 //    encoding TransferImmHigh = {iclass = 0b0111, rs = 0b0, majop = 0b010, minop = 0b1}
-//    assembly TransferImmHigh = ("", AsmR(x5), ".H", " = ", ("#", decimal(immU)))
+//    assembly TransferImmHigh = ("", AsmR(x5), ".H", " = ", ("#", sdec(immU)))
 //
 //    [operation : ALU32]
 //    instruction TransferImm : TransferImmFormat = {
 //      R(d5) := immS
 //    }
 //    encoding TransferImm = {iclass = 0b0111, rs = 0b1, majop = 0b000}
-//    assembly TransferImm = ("", AsmR(d5), "", " = ", ("#", decimal(immS)))
+//    assembly TransferImm = ("", AsmR(d5), "", " = ", ("#", sdec(immS)))
 //
 //    [operation : ALU32]
 //    instruction TransferImmX : TransferImmXFormat = {
 //      R(d5) := immS
 //    }
 //    encoding TransferImmX = {iclass = 0b0111, rs = 0b1, majop = 0b000, iclassX = 0}
-//    assembly TransferImmX = (AsmImmextU(immX as Word), AsmR(d5), "", " = ", ("#", decimal(immS)))
+//    assembly TransferImmX = (AsmImmextU(immX as Word), AsmR(d5), "", " = ", ("#", sdec(immS)))
 //
 //    [operation : ALU32]
 //    instruction TransferReg : StandardFormat = {
@@ -1815,7 +1815,7 @@ processor CPU implements QDSP6 with ABI =
 //      R(d5) := VADL::add(R(s5), extendS(imm as SWord))
 //    }
 //    encoding AddImm = {iclass = 0b1011}
-//    assembly AddImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", decimal(imm)), ")")
+//    assembly AddImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", sdec(imm)), ")")
 //
 //    [operation : ALU32]
 //    instruction AddReg : ALURegFormat = {
@@ -1829,7 +1829,7 @@ processor CPU implements QDSP6 with ABI =
 //      R(d5) := VADL::sub(extendS(imm as SWord), R(s5))
 //    }
 //    encoding SubImm = {iclass = 0b0111, majop = 0b0110, minop = 0b01}
-//    assembly SubImm = (AsmR(d5), " = ", "op", "(", (decimal(imm), ",#", AsmR(s5)), ")")
+//    assembly SubImm = (AsmR(d5), " = ", "op", "(", (sdec(imm), ",#", AsmR(s5)), ")")
 //
 //    [operation : ALU32]
 //    instruction SubReg : ALURegFormat = {
@@ -1878,14 +1878,14 @@ processor CPU implements QDSP6 with ABI =
 //      R(d5) := VADL::and(R(s5), extendS(imm as SWord))
 //    }
 //    encoding AndImm = {iclass = 0b0111, majop = 0b0110, minop = 0b00}
-//    assembly AndImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", decimal(imm)), ")")
+//    assembly AndImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", sdec(imm)), ")")
 //
 //    [operation : ALU32]
 //    instruction OrImm : ALUImmFormat = {
 //      R(d5) := VADL::or(R(s5), extendS(imm as SWord))
 //    }
 //    encoding OrImm = {iclass = 0b0111, majop = 0b0110, minop = 0b10}
-//    assembly OrImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", decimal(imm)), ")")
+//    assembly OrImm = (AsmR(d5), " = ", "op", "(", (AsmR(s5), ",#", sdec(imm)), ")")
 //
 //    [operation : ALU32]
 //    instruction Nop : StandardFormat = { }
@@ -1939,35 +1939,35 @@ processor CPU implements QDSP6 with ABI =
 //      let val = toPValue(R(s5) = extendS(immS)) in { }
 //    }
 //    encoding CmpImmEq = {op = 0b00, iclass = 0b0111, rs = 0, majop = 0b101, minop = 0b00, neg = 0b0}
-//    assembly CmpImmEq = (AsmP(d2), "=", ("cmp.eq(", AsmR(s5), ",#", decimal(immS), ")"))
+//    assembly CmpImmEq = (AsmP(d2), "=", ("cmp.eq(", AsmR(s5), ",#", sdec(immS), ")"))
 //
 //    [operation : ALU32_PRED_WRITING]
 //    instruction CmpImmNeq : CmpImmFormat = {
 //      let val = toPValue(!(R(s5) = extendS(immS))) in { }
 //    }
 //    encoding CmpImmNeq = {op = 0b00, iclass = 0b0111, rs = 0, majop = 0b101, minop = 0b00, neg = 0b1}
-//    assembly CmpImmNeq = (AsmP(d2), "=", ("!cmp.eq(", AsmR(s5), ",#", decimal(immS), ")"))
+//    assembly CmpImmNeq = (AsmP(d2), "=", ("!cmp.eq(", AsmR(s5), ",#", sdec(immS), ")"))
 //
 //    [operation : ALU32_PRED_WRITING]
 //    instruction CmpImmGt : CmpImmFormat = {
 //      let val = toPValue(R(s5) as SInt > extendS(immS)) in { }
 //    }
 //    encoding CmpImmGt = {op = 0b00, iclass = 0b0111, rs = 0, majop = 0b101, minop = 0b01, neg = 0b0}
-//    assembly CmpImmGt = (AsmP(d2), "=", ("cmp.gt(", AsmR(s5), ",#", decimal(immS), ")"))
+//    assembly CmpImmGt = (AsmP(d2), "=", ("cmp.gt(", AsmR(s5), ",#", sdec(immS), ")"))
 //
 //    [operation : ALU32_PRED_WRITING]
 //    instruction CmpImmGtu : CmpImmUFormat = {
 //      let val = toPValue(R(s5) as UInt > extendU(immU)) in { }
 //    }
 //    encoding CmpImmGtu = {op = 0b00, iclass = 0b0111, rs = 0, majop = 0b101, minop = 0b100, neg = 0b0}
-//    assembly CmpImmGtu = (AsmP(d2), "=", ("cmp.gtu(", AsmR(s5), ",#", decimal(immU), ")"))
+//    assembly CmpImmGtu = (AsmP(d2), "=", ("cmp.gtu(", AsmR(s5), ",#", sdec(immU), ")"))
 //
 //    [operation : ALU32_PRED_WRITING]
 //    instruction CmpImmLteu : CmpImmUFormat = {
 //      let val = toPValue(R(s5) as UInt > extendU(immU)) in { }
 //    }
 //    encoding CmpImmLteu = {op = 0b00, iclass = 0b0111, rs = 0, majop = 0b101, minop = 0b100, neg = 0b1}
-//    assembly CmpImmLteu = (AsmP(d2), "=", ("!cmp.gtu(", AsmR(s5), ",#", decimal(immU), ")"))
+//    assembly CmpImmLteu = (AsmP(d2), "=", ("!cmp.gtu(", AsmR(s5), ",#", sdec(immU), ")"))
 //
 //    [operation : ALU32_PRED_WRITING]
 //    instruction CmpRegEq : CmpRegFormat = {
@@ -2057,7 +2057,7 @@ processor CPU implements QDSP6 with ABI =
 //      R(d5 + 1) := R(rs)
 //    }
 //    encoding CombineDoubleRegImm = {iclass = 0b0111, rs = 0, majop = 0b011, minop = 0b00, op = 1}
-//    assembly CombineDoubleRegImm = (AsmRR(d5), "=combine(", (AsmR(rs as Index), ",#", decimal(immS)), ")")
+//    assembly CombineDoubleRegImm = (AsmRR(d5), "=combine(", (AsmR(rs as Index), ",#", sdec(immS)), ")")
 //
 //    [operation : ALU32]
 //    instruction CombineDoubleImmReg : CombineRegImmFormat = {
@@ -2065,7 +2065,7 @@ processor CPU implements QDSP6 with ABI =
 //      R(d5 + 1) := extendS(immS)
 //    }
 //    encoding CombineDoubleImmReg = {iclass = 0b0111, rs = 0, majop = 0b011, minop = 0b01, op = 1}
-//    assembly CombineDoubleImmReg = (AsmRR(d5), "=combine(", ("#", decimal(immS), ",", AsmR(rs as Index)), ")")
+//    assembly CombineDoubleImmReg = (AsmRR(d5), "=combine(", ("#", sdec(immS), ",", AsmR(rs as Index)), ")")
 //
 //    [operation : ALU32]
 //    instruction CombineDoubleImmSS : CombineImmFormat = {
@@ -2073,7 +2073,7 @@ processor CPU implements QDSP6 with ABI =
 //      R(d5 + 1) := extendS(immhighS)
 //    }
 //    encoding CombineDoubleImmSS = {iclass = 0b0111, rs = 1, majop = 0b100, minop = 0b0}
-//    assembly CombineDoubleImmSS = (AsmRR(d5), "=combine(", ("#", decimal(immhighS), ",#", decimal(immlowS)), ")")
+//    assembly CombineDoubleImmSS = (AsmRR(d5), "=combine(", ("#", sdec(immhighS), ",#", sdec(immlowS)), ")")
 //
 //    [operation : ALU32]
 //    instruction CombineDoubleImmSU : CombineImmFormat = {
@@ -2081,7 +2081,7 @@ processor CPU implements QDSP6 with ABI =
 //      R(d5 + 1) := extendS(immhighS)
 //    }
 //    encoding CombineDoubleImmSU = {iclass = 0b0111, rs = 1, majop = 0b100, minop = 0b1}
-//    assembly CombineDoubleImmSU = (AsmRR(d5), "=combine(", ("#", decimal(immhighS), ",#", decimal(immlowU)), ")")
+//    assembly CombineDoubleImmSU = (AsmRR(d5), "=combine(", ("#", sdec(immhighS), ",#", sdec(immlowU)), ")")
 //
 //    [operation : ALU32]
 //    instruction CombineWordRegHH : CombineRegWordFormat = {
@@ -2145,14 +2145,14 @@ processor CPU implements QDSP6 with ABI =
 //      R(d5) := VADL::add(R(s5), extendS(immS as SWord))
 //    }
 //    encoding AddImmPredPos = {iclass = 0b0111, rs = 0, majop = 0b100, ps = 0, dn = 0}
-//    assembly AddImmPredPos = (AsmPred(u2, false, false), AsmR(d5), " = ", "add", "(", (AsmR(s5), ",#", decimal(immS)), ")")
+//    assembly AddImmPredPos = (AsmPred(u2, false, false), AsmR(d5), " = ", "add", "(", (AsmR(s5), ",#", sdec(immS)), ")")
 //
 //    [operation : ALU32]
 //    instruction AddImmPredNeg : AddPredImmFormat = {
 //      R(d5) := VADL::add(R(s5), extendS(immS as SWord))
 //    }
 //    encoding AddImmPredNeg = {iclass = 0b0111, rs = 0, majop = 0b100, ps = 1, dn = 0}
-//    assembly AddImmPredNeg = (AsmPred(u2, true, false), AsmR(d5), " = ", "add", "(", (AsmR(s5), ",#", decimal(immS)), ")")
+//    assembly AddImmPredNeg = (AsmPred(u2, true, false), AsmR(d5), " = ", "add", "(", (AsmR(s5), ",#", sdec(immS)), ")")
 //
 //    [operation : ALU32]
 //    instruction AddRegPredPos : ALUPredRegFormat = {
@@ -2468,7 +2468,7 @@ processor CPU implements QDSP6 with ABI =
 //      }
 //    }
 //    encoding JumpImm = {iclass = 0b0101, op = 0b100}
-//    assembly JumpImm = ("", "jump", "", " ", decimal(immS))
+//    assembly JumpImm = ("", "jump", "", " ", sdec(immS))
 //
 //    [operation : J]
 //    instruction JumpImmPredPosNT : JumpImmPredFormat = {
@@ -2477,7 +2477,7 @@ processor CPU implements QDSP6 with ABI =
 //      }
 //    }
 //    encoding JumpImmPredPosNT = {iclass = 0b0101, op = 0b11000, hintnew = 0b00}
-//    assembly JumpImmPredPosNT = (AsmPred(u2, false, false), "jump", ":nt ", " ", decimal(immS))
+//    assembly JumpImmPredPosNT = (AsmPred(u2, false, false), "jump", ":nt ", " ", sdec(immS))
 //
 //    [operation : J]
 //    instruction JumpImmPredPosT : JumpImmPredFormat = {
@@ -2486,7 +2486,7 @@ processor CPU implements QDSP6 with ABI =
 //      }
 //    }
 //    encoding JumpImmPredPosT = {iclass = 0b0101, op = 0b11000, hintnew = 0b10}
-//    assembly JumpImmPredPosT = (AsmPred(u2, false, false), "jump", ":t ", " ", decimal(immS))
+//    assembly JumpImmPredPosT = (AsmPred(u2, false, false), "jump", ":t ", " ", sdec(immS))
 //
 //    [operation : J]
 //    instruction JumpImmPredNegNT : JumpImmPredFormat = {
@@ -2495,7 +2495,7 @@ processor CPU implements QDSP6 with ABI =
 //      }
 //    }
 //    encoding JumpImmPredNegNT = {iclass = 0b0101, op = 0b11001, hintnew = 0b00}
-//    assembly JumpImmPredNegNT = (AsmPred(u2, true, false), "jump", ":nt ", " ", decimal(immS))
+//    assembly JumpImmPredNegNT = (AsmPred(u2, true, false), "jump", ":nt ", " ", sdec(immS))
 //
 //    [operation : J]
 //    instruction JumpImmPredNegT : JumpImmPredFormat = {
@@ -2504,7 +2504,7 @@ processor CPU implements QDSP6 with ABI =
 //      }
 //    }
 //    encoding JumpImmPredNegT = {iclass = 0b0101, op = 0b11001, hintnew = 0b10}
-//    assembly JumpImmPredNegT = (AsmPred(u2, true, false), "jump", ":t ", " ", decimal(immS))
+//    assembly JumpImmPredNegT = (AsmPred(u2, true, false), "jump", ":t ", " ", sdec(immS))
 //
 //    format CallImmFormat: Word =
 //      { iclass	 [31..28]
@@ -2531,7 +2531,7 @@ processor CPU implements QDSP6 with ABI =
 //      }
 //    }
 //    encoding CallImm = {iclass = 0b0101, op = 0b1010}
-//    assembly CallImm = ("", "call #", decimal(imm))
+//    assembly CallImm = ("", "call #", sdec(imm))
 //
 //    [operation : J]
 //    instruction CallImmPredPos : CallImmPredFormat = {
@@ -2541,7 +2541,7 @@ processor CPU implements QDSP6 with ABI =
 //      }
 //    }
 //    encoding CallImmPredPos = {iclass = 0b0101, op = 0b11010, neg = 0b0}
-//    assembly CallImmPredPos = (AsmPred(pred, false, false), "call #", decimal(imm))
+//    assembly CallImmPredPos = (AsmPred(pred, false, false), "call #", sdec(imm))
 //
 //    [operation : J]
 //    instruction CallImmPredNeg : CallImmPredFormat = {
@@ -2551,7 +2551,7 @@ processor CPU implements QDSP6 with ABI =
 //      }
 //    }
 //    encoding CallImmPredNeg = {iclass = 0b0101, op = 0b11010, neg = 0b1}
-//    assembly CallImmPredNeg = (AsmPred(pred, true, false), "call #", decimal(imm))
+//    assembly CallImmPredNeg = (AsmPred(pred, true, false), "call #", sdec(imm))
 //
 //    format CmpJumpFormat: Word =
 //      { iclass	 [31..28]
@@ -2620,7 +2620,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqMinus1P0PosNT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 0, op = 0b001100}
-//    assembly CmpJumpEqMinus1P0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqMinus1P0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqMinus1P1PosNT : CmpJumpFormat = {
@@ -2632,7 +2632,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqMinus1P1PosNT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 0, op = 0b001100}
-//    assembly CmpJumpEqMinus1P1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqMinus1P1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqMinus1P0NegNT : CmpJumpFormat = {
@@ -2644,7 +2644,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqMinus1P0NegNT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 0, op = 0b001100}
-//    assembly CmpJumpEqMinus1P0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqMinus1P0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqMinus1P1NegNT : CmpJumpFormat = {
@@ -2656,7 +2656,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqMinus1P1NegNT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 0, op = 0b001100}
-//    assembly CmpJumpEqMinus1P1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqMinus1P1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqMinus1P0PosT : CmpJumpFormat = {
@@ -2668,7 +2668,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqMinus1P0PosT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 1, op = 0b001100}
-//    assembly CmpJumpEqMinus1P0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqMinus1P0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqMinus1P1PosT : CmpJumpFormat = {
@@ -2680,7 +2680,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqMinus1P1PosT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 1, op = 0b001100}
-//    assembly CmpJumpEqMinus1P1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqMinus1P1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqMinus1P0NegT : CmpJumpFormat = {
@@ -2692,7 +2692,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqMinus1P0NegT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 1, op = 0b001100}
-//    assembly CmpJumpEqMinus1P0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqMinus1P0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqMinus1P1NegT : CmpJumpFormat = {
@@ -2704,7 +2704,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqMinus1P1NegT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 1, op = 0b001100}
-//    assembly CmpJumpEqMinus1P1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqMinus1P1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtMinus1P0PosNT : CmpJumpFormat = {
@@ -2716,7 +2716,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtMinus1P0PosNT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 0, op = 0b001101}
-//    assembly CmpJumpGtMinus1P0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtMinus1P0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtMinus1P1PosNT : CmpJumpFormat = {
@@ -2728,7 +2728,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtMinus1P1PosNT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 0, op = 0b001101}
-//    assembly CmpJumpGtMinus1P1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtMinus1P1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtMinus1P0NegNT : CmpJumpFormat = {
@@ -2740,7 +2740,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtMinus1P0NegNT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 0, op = 0b001101}
-//    assembly CmpJumpGtMinus1P0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtMinus1P0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtMinus1P1NegNT : CmpJumpFormat = {
@@ -2752,7 +2752,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtMinus1P1NegNT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 0, op = 0b001101}
-//    assembly CmpJumpGtMinus1P1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtMinus1P1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtMinus1P0PosT : CmpJumpFormat = {
@@ -2764,7 +2764,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtMinus1P0PosT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 1, op = 0b001101}
-//    assembly CmpJumpGtMinus1P0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtMinus1P0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtMinus1P1PosT : CmpJumpFormat = {
@@ -2776,7 +2776,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtMinus1P1PosT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 1, op = 0b001101}
-//    assembly CmpJumpGtMinus1P1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtMinus1P1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtMinus1P0NegT : CmpJumpFormat = {
@@ -2788,7 +2788,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtMinus1P0NegT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 1, op = 0b001101}
-//    assembly CmpJumpGtMinus1P0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtMinus1P0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtMinus1P1NegT : CmpJumpFormat = {
@@ -2800,7 +2800,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtMinus1P1NegT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 1, op = 0b001101}
-//    assembly CmpJumpGtMinus1P1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtMinus1P1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#-1)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpTstBit0P0PosNT : CmpJumpFormat = {
@@ -2812,7 +2812,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpTstBit0P0PosNT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 0, op = 0b001111}
-//    assembly CmpJumpTstBit0P0PosNT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpTstBit0P0PosNT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpTstBit0P1PosNT : CmpJumpFormat = {
@@ -2824,7 +2824,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpTstBit0P1PosNT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 0, op = 0b001111}
-//    assembly CmpJumpTstBit0P1PosNT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpTstBit0P1PosNT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpTstBit0P0NegNT : CmpJumpFormat = {
@@ -2836,7 +2836,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpTstBit0P0NegNT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 0, op = 0b001111}
-//    assembly CmpJumpTstBit0P0NegNT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpTstBit0P0NegNT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpTstBit0P1NegNT : CmpJumpFormat = {
@@ -2848,7 +2848,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpTstBit0P1NegNT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 0, op = 0b001111}
-//    assembly CmpJumpTstBit0P1NegNT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpTstBit0P1NegNT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpTstBit0P0PosT : CmpJumpFormat = {
@@ -2860,7 +2860,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpTstBit0P0PosT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 1, op = 0b001111}
-//    assembly CmpJumpTstBit0P0PosT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpTstBit0P0PosT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpTstBit0P1PosT : CmpJumpFormat = {
@@ -2872,7 +2872,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpTstBit0P1PosT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 1, op = 0b001111}
-//    assembly CmpJumpTstBit0P1PosT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpTstBit0P1PosT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpTstBit0P0NegT : CmpJumpFormat = {
@@ -2884,7 +2884,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpTstBit0P0NegT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 1, op = 0b001111}
-//    assembly CmpJumpTstBit0P0NegT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpTstBit0P0NegT = (AsmP(0), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpTstBit0P1NegT : CmpJumpFormat = {
@@ -2896,7 +2896,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpTstBit0P1NegT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 1, op = 0b001111}
-//    assembly CmpJumpTstBit0P1NegT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpTstBit0P1NegT = (AsmP(1), "=", ("tstbit(", AsmR(s5), "#0)"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqImmP0PosNT : CmpJumpImmFormat = {
@@ -2908,7 +2908,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqImmP0PosNT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 0, op = 0b0000}
-//    assembly CmpJumpEqImmP0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqImmP0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqImmP1PosNT : CmpJumpImmFormat = {
@@ -2920,7 +2920,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqImmP1PosNT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 0, op = 0b0000}
-//    assembly CmpJumpEqImmP1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqImmP1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqImmP0NegNT : CmpJumpImmFormat = {
@@ -2932,7 +2932,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqImmP0NegNT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 0, op = 0b0000}
-//    assembly CmpJumpEqImmP0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqImmP0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqImmP1NegNT : CmpJumpImmFormat = {
@@ -2944,7 +2944,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqImmP1NegNT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 0, op = 0b0000}
-//    assembly CmpJumpEqImmP1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqImmP1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqImmP0PosT : CmpJumpImmFormat = {
@@ -2956,7 +2956,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqImmP0PosT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 1, op = 0b0000}
-//    assembly CmpJumpEqImmP0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqImmP0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqImmP1PosT : CmpJumpImmFormat = {
@@ -2968,7 +2968,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqImmP1PosT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 1, op = 0b0000}
-//    assembly CmpJumpEqImmP1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqImmP1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqImmP0NegT : CmpJumpImmFormat = {
@@ -2980,7 +2980,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqImmP0NegT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 1, op = 0b0000}
-//    assembly CmpJumpEqImmP0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqImmP0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqImmP1NegT : CmpJumpImmFormat = {
@@ -2992,7 +2992,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqImmP1NegT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 1, op = 0b0000}
-//    assembly CmpJumpEqImmP1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqImmP1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtImmP0PosNT : CmpJumpImmFormat = {
@@ -3004,7 +3004,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtImmP0PosNT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 0, op = 0b0001}
-//    assembly CmpJumpGtImmP0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtImmP0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtImmP1PosNT : CmpJumpImmFormat = {
@@ -3016,7 +3016,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtImmP1PosNT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 0, op = 0b0001}
-//    assembly CmpJumpGtImmP1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtImmP1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtImmP0NegNT : CmpJumpImmFormat = {
@@ -3028,7 +3028,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtImmP0NegNT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 0, op = 0b0001}
-//    assembly CmpJumpGtImmP0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtImmP0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtImmP1NegNT : CmpJumpImmFormat = {
@@ -3040,7 +3040,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtImmP1NegNT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 0, op = 0b0001}
-//    assembly CmpJumpGtImmP1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtImmP1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtImmP0PosT : CmpJumpImmFormat = {
@@ -3052,7 +3052,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtImmP0PosT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 1, op = 0b0001}
-//    assembly CmpJumpGtImmP0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtImmP0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtImmP1PosT : CmpJumpImmFormat = {
@@ -3064,7 +3064,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtImmP1PosT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 1, op = 0b0001}
-//    assembly CmpJumpGtImmP1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtImmP1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtImmP0NegT : CmpJumpImmFormat = {
@@ -3076,7 +3076,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtImmP0NegT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 1, op = 0b0001}
-//    assembly CmpJumpGtImmP0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtImmP0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtImmP1NegT : CmpJumpImmFormat = {
@@ -3088,7 +3088,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtImmP1NegT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 1, op = 0b0001}
-//    assembly CmpJumpGtImmP1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtImmP1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuImmP0PosNT : CmpJumpImmFormat = {
@@ -3100,7 +3100,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuImmP0PosNT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 0, op = 0b0010}
-//    assembly CmpJumpGtuImmP0PosNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtuImmP0PosNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuImmP1PosNT : CmpJumpImmFormat = {
@@ -3112,7 +3112,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuImmP1PosNT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 0, op = 0b0010}
-//    assembly CmpJumpGtuImmP1PosNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtuImmP1PosNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuImmP0NegNT : CmpJumpImmFormat = {
@@ -3124,7 +3124,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuImmP0NegNT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 0, op = 0b0010}
-//    assembly CmpJumpGtuImmP0NegNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtuImmP0NegNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuImmP1NegNT : CmpJumpImmFormat = {
@@ -3136,7 +3136,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuImmP1NegNT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 0, op = 0b0010}
-//    assembly CmpJumpGtuImmP1NegNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtuImmP1NegNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuImmP0PosT : CmpJumpImmFormat = {
@@ -3148,7 +3148,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuImmP0PosT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 1, op = 0b0010}
-//    assembly CmpJumpGtuImmP0PosT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtuImmP0PosT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuImmP1PosT : CmpJumpImmFormat = {
@@ -3160,7 +3160,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuImmP1PosT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 1, op = 0b0010}
-//    assembly CmpJumpGtuImmP1PosT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtuImmP1PosT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuImmP0NegT : CmpJumpImmFormat = {
@@ -3172,7 +3172,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuImmP0NegT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 1, op = 0b0010}
-//    assembly CmpJumpGtuImmP0NegT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtuImmP0NegT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuImmP1NegT : CmpJumpImmFormat = {
@@ -3184,7 +3184,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuImmP1NegT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 1, op = 0b0010}
-//    assembly CmpJumpGtuImmP1NegT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", decimal(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtuImmP1NegT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "#", sdec(immU), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqRegP0PosNT : CmpJumpRegFormat = {
@@ -3196,7 +3196,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqRegP0PosNT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 0, op = 0b01000}
-//    assembly CmpJumpEqRegP0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqRegP0PosNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqRegP1PosNT : CmpJumpRegFormat = {
@@ -3208,7 +3208,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqRegP1PosNT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 0, op = 0b01000}
-//    assembly CmpJumpEqRegP1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqRegP1PosNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqRegP0NegNT : CmpJumpRegFormat = {
@@ -3220,7 +3220,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqRegP0NegNT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 0, op = 0b01000}
-//    assembly CmpJumpEqRegP0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqRegP0NegNT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqRegP1NegNT : CmpJumpRegFormat = {
@@ -3232,7 +3232,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqRegP1NegNT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 0, op = 0b01000}
-//    assembly CmpJumpEqRegP1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpEqRegP1NegNT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqRegP0PosT : CmpJumpRegFormat = {
@@ -3244,7 +3244,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqRegP0PosT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 1, op = 0b01000}
-//    assembly CmpJumpEqRegP0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqRegP0PosT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqRegP1PosT : CmpJumpRegFormat = {
@@ -3256,7 +3256,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqRegP1PosT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 1, op = 0b01000}
-//    assembly CmpJumpEqRegP1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqRegP1PosT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqRegP0NegT : CmpJumpRegFormat = {
@@ -3268,7 +3268,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqRegP0NegT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 1, op = 0b01000}
-//    assembly CmpJumpEqRegP0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqRegP0NegT = (AsmP(0), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpEqRegP1NegT : CmpJumpRegFormat = {
@@ -3280,7 +3280,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpEqRegP1NegT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 1, op = 0b01000}
-//    assembly CmpJumpEqRegP1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpEqRegP1NegT = (AsmP(1), "=", ("cmp.eq(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtRegP0PosNT : CmpJumpRegFormat = {
@@ -3292,7 +3292,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtRegP0PosNT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 0, op = 0b01001}
-//    assembly CmpJumpGtRegP0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtRegP0PosNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtRegP1PosNT : CmpJumpRegFormat = {
@@ -3304,7 +3304,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtRegP1PosNT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 0, op = 0b01001}
-//    assembly CmpJumpGtRegP1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtRegP1PosNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtRegP0NegNT : CmpJumpRegFormat = {
@@ -3316,7 +3316,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtRegP0NegNT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 0, op = 0b01001}
-//    assembly CmpJumpGtRegP0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtRegP0NegNT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtRegP1NegNT : CmpJumpRegFormat = {
@@ -3328,7 +3328,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtRegP1NegNT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 0, op = 0b01001}
-//    assembly CmpJumpGtRegP1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtRegP1NegNT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtRegP0PosT : CmpJumpRegFormat = {
@@ -3340,7 +3340,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtRegP0PosT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 1, op = 0b01001}
-//    assembly CmpJumpGtRegP0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtRegP0PosT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtRegP1PosT : CmpJumpRegFormat = {
@@ -3352,7 +3352,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtRegP1PosT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 1, op = 0b01001}
-//    assembly CmpJumpGtRegP1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtRegP1PosT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtRegP0NegT : CmpJumpRegFormat = {
@@ -3364,7 +3364,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtRegP0NegT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 1, op = 0b01001}
-//    assembly CmpJumpGtRegP0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtRegP0NegT = (AsmP(0), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtRegP1NegT : CmpJumpRegFormat = {
@@ -3376,7 +3376,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtRegP1NegT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 1, op = 0b01001}
-//    assembly CmpJumpGtRegP1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtRegP1NegT = (AsmP(1), "=", ("cmp.gt(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuRegP0PosNT : CmpJumpRegFormat = {
@@ -3388,7 +3388,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuRegP0PosNT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 0, op = 0b01010}
-//    assembly CmpJumpGtuRegP0PosNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtuRegP0PosNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuRegP1PosNT : CmpJumpRegFormat = {
@@ -3400,7 +3400,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuRegP1PosNT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 0, op = 0b01010}
-//    assembly CmpJumpGtuRegP1PosNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtuRegP1PosNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuRegP0NegNT : CmpJumpRegFormat = {
@@ -3412,7 +3412,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuRegP0NegNT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 0, op = 0b01010}
-//    assembly CmpJumpGtuRegP0NegNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtuRegP0NegNT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuRegP1NegNT : CmpJumpRegFormat = {
@@ -3424,7 +3424,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuRegP1NegNT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 0, op = 0b01010}
-//    assembly CmpJumpGtuRegP1NegNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", decimal(dispS))
+//    assembly CmpJumpGtuRegP1NegNT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "nt", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuRegP0PosT : CmpJumpRegFormat = {
@@ -3436,7 +3436,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuRegP0PosT = {iclass = 0b0001, neg = 0, d1 = 0, hint = 1, op = 0b01010}
-//    assembly CmpJumpGtuRegP0PosT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtuRegP0PosT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuRegP1PosT : CmpJumpRegFormat = {
@@ -3448,7 +3448,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuRegP1PosT = {iclass = 0b0001, neg = 0, d1 = 1, hint = 1, op = 0b01010}
-//    assembly CmpJumpGtuRegP1PosT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtuRegP1PosT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 0, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuRegP0NegT : CmpJumpRegFormat = {
@@ -3460,7 +3460,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuRegP0NegT = {iclass = 0b0001, neg = 1, d1 = 0, hint = 1, op = 0b01010}
-//    assembly CmpJumpGtuRegP0NegT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtuRegP0NegT = (AsmP(0), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(0, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    [operation : J_PRED_WRITING]
 //    instruction CmpJumpGtuRegP1NegT : CmpJumpRegFormat = {
@@ -3472,7 +3472,7 @@ processor CPU implements QDSP6 with ABI =
 //        }
 //    }
 //    encoding CmpJumpGtuRegP1NegT = {iclass = 0b0001, neg = 1, d1 = 1, hint = 1, op = 0b01010}
-//    assembly CmpJumpGtuRegP1NegT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", decimal(dispS))
+//    assembly CmpJumpGtuRegP1NegT = (AsmP(1), "=", ("cmp.gtu(", AsmR(s5), "", AsmR(t5), ")"), "; ", AsmPred(1, 1, true), " jump:", "t", " #", sdec(dispS))
 //
 //    format LoadFormat: Word =
 //      { iclass	 [31..28]
@@ -3886,7 +3886,7 @@ processor CPU implements QDSP6 with ABI =
 //        MEM< 1 >(R(s5) + scaledImmU(immOffsetU as SWord, 0)) := immS as SByte
 //    }
 //    encoding StoreImmByte = {iclass = 0b0011, type = MemoryAccessType::Byte, amode = 0b110}
-//    assembly StoreImmByte = ("memb", "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU as SWord, 0)), ")", "=#", decimal(immS as SByte))
+//    assembly StoreImmByte = ("memb", "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU as SWord, 0)), ")", "=#", sdec(immS as SByte))
 //
 //    [operation : ST]
 //    instruction StoreImmHalf : StoreImmFormat = {
@@ -3894,7 +3894,7 @@ processor CPU implements QDSP6 with ABI =
 //        MEM< 2 >(R(s5) + scaledImmU(immOffsetU as SWord, 1)) := immS as SHalf
 //    }
 //    encoding StoreImmHalf = {iclass = 0b0011, type = MemoryAccessType::Half, amode = 0b110}
-//    assembly StoreImmHalf = ("memh", "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU as SWord, 1)), ")", "=#", decimal(immS as SHalf))
+//    assembly StoreImmHalf = ("memh", "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU as SWord, 1)), ")", "=#", sdec(immS as SHalf))
 //
 //    [operation : ST]
 //    instruction StoreImmWord : StoreImmFormat = {
@@ -3902,7 +3902,7 @@ processor CPU implements QDSP6 with ABI =
 //        MEM< 4 >(R(s5) + scaledImmU(immOffsetU as SWord, 2)) := immS as SWord
 //    }
 //    encoding StoreImmWord = {iclass = 0b0011, type = MemoryAccessType::Word, amode = 0b110}
-//    assembly StoreImmWord = ("memw", "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU as SWord, 2)), ")", "=#", decimal(immS as SWord))
+//    assembly StoreImmWord = ("memw", "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU as SWord, 2)), ")", "=#", sdec(immS as SWord))
 //
 //    [operation : ST]
 //    instruction StoreImmByteX : StoreImmXFormat = {
@@ -3910,7 +3910,7 @@ processor CPU implements QDSP6 with ABI =
 //        MEM< 1 >(R(s5) + scaledImmU(immOffsetU as SWord, 0)) := immS as SByte
 //    }
 //    encoding StoreImmByteX = {iclass = 0b0011, type = MemoryAccessType::Byte, iclassX = 0, amode = 0b110}
-//    assembly StoreImmByteX = ((AsmImmextU(immX as Word), "memb"), "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU as SWord, 0)), ")", "=#", decimal(immS as SByte))
+//    assembly StoreImmByteX = ((AsmImmextU(immX as Word), "memb"), "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU as SWord, 0)), ")", "=#", sdec(immS as SByte))
 //
 //    [operation : ST]
 //    instruction StoreImmHalfX : StoreImmXFormat = {
@@ -3918,7 +3918,7 @@ processor CPU implements QDSP6 with ABI =
 //        MEM< 2 >(R(s5) + scaledImmU(immOffsetU as SWord, 1)) := immS as SHalf
 //    }
 //    encoding StoreImmHalfX = {iclass = 0b0011, type = MemoryAccessType::Half, iclassX = 0, amode = 0b110}
-//    assembly StoreImmHalfX = ((AsmImmextU(immX as Word), "memh"), "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU as SWord, 1)), ")", "=#", decimal(immS as SHalf))
+//    assembly StoreImmHalfX = ((AsmImmextU(immX as Word), "memh"), "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU as SWord, 1)), ")", "=#", sdec(immS as SHalf))
 //
 //    [operation : ST]
 //    instruction StoreImmWordX : StoreImmXFormat = {
@@ -3926,7 +3926,7 @@ processor CPU implements QDSP6 with ABI =
 //        MEM< 4 >(R(s5) + scaledImmU(immOffsetU as SWord, 2)) := immS as SWord
 //    }
 //    encoding StoreImmWordX = {iclass = 0b0011, type = MemoryAccessType::Word, iclassX = 0, amode = 0b110}
-//    assembly StoreImmWordX = ((AsmImmextU(immX as Word), "memw"), "(", AsmR(s5), "+#", decimal(scaledImmU(immOffsetU as SWord, 2)), ")", "=#", decimal(immS as SWord))
+//    assembly StoreImmWordX = ((AsmImmextU(immX as Word), "memw"), "(", AsmR(s5), "+#", sdec(scaledImmU(immOffsetU as SWord, 2)), ")", "=#", sdec(immS as SWord))
 //
 //    format AllocFrameFormat: Word =
 //      { iclass	 [31..28]
@@ -3982,28 +3982,28 @@ processor CPU implements QDSP6 with ABI =
 //      R(x5) := VADL::add(immU, VADL::lsl(R(x5), shiftU) as UInt)
 //    }
 //    encoding AddImmAsl = {iclass = 0b1101, regtype = 0b1110, majop = 0b010}
-//    assembly AddImmAsl = (AsmR(x5), " = ", "add", "(#", decimal(immU), "lsl", "(", AsmR(x5), "#", decimal(shiftU), "))")
+//    assembly AddImmAsl = (AsmR(x5), " = ", "add", "(#", sdec(immU), "lsl", "(", AsmR(x5), "#", sdec(shiftU), "))")
 //
 //    [operation : XTYPE]
 //    instruction SubImmAsl : AddImmShiftedFormat = {
 //      R(x5) := VADL::sub(immU, VADL::lsl(R(x5), shiftU) as UInt)
 //    }
 //    encoding SubImmAsl = {iclass = 0b1101, regtype = 0b1110, majop = 0b011}
-//    assembly SubImmAsl = (AsmR(x5), " = ", "sub", "(#", decimal(immU), "lsl", "(", AsmR(x5), "#", decimal(shiftU), "))")
+//    assembly SubImmAsl = (AsmR(x5), " = ", "sub", "(#", sdec(immU), "lsl", "(", AsmR(x5), "#", sdec(shiftU), "))")
 //
 //    [operation : XTYPE]
 //    instruction AddImmLsr : AddImmShiftedFormat = {
 //      R(x5) := VADL::add(immU, VADL::lsr(R(x5), shiftU) as UInt)
 //    }
 //    encoding AddImmLsr = {iclass = 0b1101, regtype = 0b1110, majop = 0b110}
-//    assembly AddImmLsr = (AsmR(x5), " = ", "add", "(#", decimal(immU), "lsr", "(", AsmR(x5), "#", decimal(shiftU), "))")
+//    assembly AddImmLsr = (AsmR(x5), " = ", "add", "(#", sdec(immU), "lsr", "(", AsmR(x5), "#", sdec(shiftU), "))")
 //
 //    [operation : XTYPE]
 //    instruction SubImmLsr : AddImmShiftedFormat = {
 //      R(x5) := VADL::sub(immU, VADL::lsr(R(x5), shiftU) as UInt)
 //    }
 //    encoding SubImmLsr = {iclass = 0b1101, regtype = 0b1110, majop = 0b111}
-//    assembly SubImmLsr = (AsmR(x5), " = ", "sub", "(#", decimal(immU), "lsr", "(", AsmR(x5), "#", decimal(shiftU), "))")
+//    assembly SubImmLsr = (AsmR(x5), " = ", "sub", "(#", sdec(immU), "lsr", "(", AsmR(x5), "#", sdec(shiftU), "))")
 //
 //    format BitOpImmFormat: Word =
 //      { iclass	 [31..28]
@@ -4035,21 +4035,21 @@ processor CPU implements QDSP6 with ABI =
 //      R(d5) := R(s5) | 1 as Word << imm
 //    }
 //    encoding BitSetImm = {iclass = 0b1000, regtype = 0b1100, majop = 0b11, op = 0b00, minop = 0b000}
-//    assembly BitSetImm = (AsmR(d5), " = ", "setbit", "(", AsmR(s5), ",", ("#", decimal(imm)), ")")
+//    assembly BitSetImm = (AsmR(d5), " = ", "setbit", "(", AsmR(s5), ",", ("#", sdec(imm)), ")")
 //
 //    [operation : XTYPE]
 //    instruction BitClrImm : BitOpImmFormat = {
 //      R(d5) := R(s5) & VADL::not(1 as Word << imm)
 //    }
 //    encoding BitClrImm = {iclass = 0b1000, regtype = 0b1100, majop = 0b11, op = 0b00, minop = 0b001}
-//    assembly BitClrImm = (AsmR(d5), " = ", "clrbit", "(", AsmR(s5), ",", ("#", decimal(imm)), ")")
+//    assembly BitClrImm = (AsmR(d5), " = ", "clrbit", "(", AsmR(s5), ",", ("#", sdec(imm)), ")")
 //
 //    [operation : XTYPE]
 //    instruction BitToggleImm : BitOpImmFormat = {
 //      R(d5) := R(s5) ^ 1 as Word << imm
 //    }
 //    encoding BitToggleImm = {iclass = 0b1000, regtype = 0b1100, majop = 0b11, op = 0b00, minop = 0b010}
-//    assembly BitToggleImm = (AsmR(d5), " = ", "togglebit", "(", AsmR(s5), ",", ("#", decimal(imm)), ")")
+//    assembly BitToggleImm = (AsmR(d5), " = ", "togglebit", "(", AsmR(s5), ",", ("#", sdec(imm)), ")")
 //
 //    format TransferPRFormat: Word =
 //      { iclass	 [31..28]
