@@ -53,6 +53,9 @@ There are plenty of open tasks, including:
 
 There are also many potential Bachelor and Master thesis topics available.
 
+Before contributing, please have a look at our [AI policy](AI-Policy.md),
+which defines how AI can be used when contributing to OpenVADL.
+
 ## Q&A and Bugs
 
 If you have any questions, please use
@@ -65,7 +68,8 @@ Before creating a new issue, check if one already exists for the same problem.
 
 # Development
 
-Before contributing, please read [OpenVADL's contribution guidelines](CONTRIBUTING.md).
+For details on how to contribute, see the [contribution guidelines](CONTRIBUTING.md) and
+the [AI policy](AI-Policy.md).
 
 ## Project Structure
 
