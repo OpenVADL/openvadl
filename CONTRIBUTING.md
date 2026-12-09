@@ -6,6 +6,12 @@ prevent common runtime errors, such as `NullPointerException`.
 
 We also define contribution guidelines, including Git conventions and workflows, to streamline development.
 
+## AI Policy
+
+Generative AI is a useful tool, however, it can also be draining maintainers ressources if used wrongly.
+Therefore, we have defined an [AI policy](AI-Policy.md) that guides how we use it.
+Please read it before contributing.
+
 ## Code style and formatting
 
 Instead of defining our own Java coding style, we adopt the
