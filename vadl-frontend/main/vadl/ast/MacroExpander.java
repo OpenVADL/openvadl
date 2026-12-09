@@ -129,6 +129,7 @@ import vadl.ast.nodes.RaiseStatement;
 import vadl.ast.nodes.RangeExpr;
 import vadl.ast.nodes.RangeFormatField;
 import vadl.ast.nodes.RecordInstance;
+import vadl.ast.nodes.RecordType;
 import vadl.ast.nodes.RecordTypeDefinition;
 import vadl.ast.nodes.RegisterDefinition;
 import vadl.ast.nodes.RelocationDefinition;
@@ -1127,9 +1128,18 @@ class MacroExpander
 
   @Override
   public Definition visit(RecordTypeDefinition definition) {
+    var name = expandExpr(definition.name);
+    var recordType = definition.recordType;
+    // A record type without a name belongs to a record whose name was a macro placeholder.
+    // If the placeholder resolved to an identifier by now, we can finally fill in the name.
+    // If it is still a placeholder (e.g. nested inside another model body), it will be resolved
+    // in a later expansion.
+    if (recordType.name == null && name instanceof Identifier identifier) {
+      recordType = new RecordType(identifier.name, recordType.entries);
+    }
     return new RecordTypeDefinition(
-        expandExpr(definition.name),
-        definition.recordType,
+        name,
+        recordType,
         copyLoc(definition.loc));
   }
 

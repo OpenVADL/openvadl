@@ -1,0 +1,36 @@
+// INCLUDE-PRETTY-PRINT
+
+model RecName(): Id = { MyRec }
+
+record $RecName()( a: Ex )
+
+model UseRec(x: MyRec): Ex = { $x.a }
+
+model MakeRec(name: Id): IsaDefs = {
+  record $name( b: Ex )
+}
+
+instruction set architecture RecordWithMacroPlaceholder = {
+  $MakeRec(OtherRec)
+
+  model UseOtherRec(x: OtherRec): Ex = { $x.b }
+
+  constant five = $UseRec(( 5 ))
+  constant seven = $UseOtherRec(( 7 ))
+}
+
+
+//  Reported Diagnostics:
+//
+//  No diagnostics were reported, the input was correctly parsed, typechecked and lowered.
+//
+//
+//  Pretty Print:
+//
+//  instruction set architecture RecordWithMacroPlaceholder = {
+//    constant five = 5
+//    constant seven = 7
+//  }
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

@@ -377,6 +377,12 @@ class ParserUtils {
                                   @Nullable Identifier fileId, @Nullable StringLiteral filePath,
                                   List<List<Identifier>> importedSymbols,
                                   List<StringLiteral> args, SourceLocation loc) {
+    if (fileId == null && filePath == null) {
+      // The parser already reported a syntax error for the missing import path.
+      // Without a path there is nothing to import, so we exit early instead of crashing later.
+      return null;
+    }
+
     var modulePath = filePath == null
         ? resolveImportPath(parser, requireNonNull(fileId))
         : resolveImportPath(parser, filePath.value, filePath);

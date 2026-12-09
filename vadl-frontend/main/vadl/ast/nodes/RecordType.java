@@ -18,6 +18,7 @@ package vadl.ast.nodes;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import javax.annotation.Nullable;
 
 /**
  * A record type is a composite type of other syntax types.
@@ -27,17 +28,26 @@ import java.util.stream.Collectors;
 @SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
 public class RecordType implements SyntaxType {
 
+  /**
+   * The name of the record or {@code null} if the record's name is a macro placeholder that is
+   * not yet resolved (e.g. {@code record $name(...)} inside a model body).
+   * <p>
+   * Only records with a resolved name can be referenced by other specifications, so the name is
+   * never needed for unresolved ones.
+   * </p>
+   */
+  @Nullable
   public String name;
   public List<Entry> entries;
 
-  public RecordType(String name, List<Entry> entries) {
+  public RecordType(@Nullable String name, List<Entry> entries) {
     this.name = name;
     this.entries = entries;
   }
 
   @Override
   public String toString() {
-    return name + " " + entries.stream().map(entry -> entry.type.toString())
+    return print() + " " + entries.stream().map(entry -> entry.type.toString())
         .collect(Collectors.joining(",", "(", ")"));
   }
 
@@ -64,7 +74,7 @@ public class RecordType implements SyntaxType {
 
   @Override
   public String print() {
-    return name;
+    return name == null ? "<unresolved record>" : name;
   }
 
   public SyntaxType findEntry(String name) {
