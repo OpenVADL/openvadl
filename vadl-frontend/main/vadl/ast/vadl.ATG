@@ -791,7 +791,7 @@ elements. A single annotation is described in the #annotation production rule.
 
   recordDefinition<out RecordTypeDefinition def> (. var start = nextTokenLoc(); .)
   = RECORD
-    identifier<out Identifier recordName>
+    identifierOrPlaceholder<out IdentifierOrPlaceholder recordName>
     SYM_PAREN_OPEN
     identifier<out Identifier paramName>
     SYM_COLON                       (. var entries = new ArrayList<RecordType.Entry>(); .)
@@ -801,9 +801,11 @@ elements. A single annotation is described in the #annotation production rule.
       identifier<out paramName>
       SYM_COLON
       syntaxType<out type>          (. entries.add(new RecordType.Entry(paramName.name, type)); .)
-    }                               (. var recordType = new RecordType(recordName.name, entries); .)
+    }                               (. var recordType = new RecordType(
+                                       recordName instanceof Identifier recId ? recId.name : null,
+                                       entries); .)
     SYM_PAREN_CLOSE                 (. def = new RecordTypeDefinition(recordName, recordType, start.join(lastTokenLoc()));
-                                       macroTable.defineSymbol(def); .)
+                                       macroTable.addRecordDefinition(def); .)
   .
 
   modelTypeDefinition<out ModelTypeDefinition def> (. var start = nextTokenLoc(); .)

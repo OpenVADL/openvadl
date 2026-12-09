@@ -82,7 +82,7 @@ class MacroUtils {
     if (recordType.entries.size() != entries.size()) {
       parser.diagnostics.add(error("Invalid Record Invocation", location)
           .locationDescription(location, "Record `%s` expected %d arguments but got %d.",
-              recordType.name, recordType.entries.size(), entries.size())
+              recordType.print(), recordType.entries.size(), entries.size())
           .build());
       return null;
     }
@@ -427,7 +427,7 @@ class MacroUtils {
     } else if (definition instanceof ModelTypeDefinition modelTypeDefinition) {
       macroTable.defineSymbol(modelTypeDefinition);
     } else if (definition instanceof RecordTypeDefinition recordTypeDefinition) {
-      macroTable.defineSymbol(recordTypeDefinition);
+      macroTable.addRecordDefinition(recordTypeDefinition);
     }
   }
 
@@ -503,7 +503,7 @@ class MacroUtils {
     return error("Invalid Record Invocation", location)
         .locationDescription(location,
             "The record `%s` only expected %d arguments but, you provided at least %d.",
-            recordType.name, recordType.entries.size(), recordType.entries.size() + 1)
+            recordType.print(), recordType.entries.size(), recordType.entries.size() + 1)
         .build();
   }
 

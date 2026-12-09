@@ -1,0 +1,16 @@
+import 5::foo
+
+constant x = 1
+
+
+//  Reported Diagnostics:
+//
+//  error: Parsing Error
+//       ╭── test/resources/frontend-snapshots/imports/invalidImportMissingFile.vadl:1:8
+//       │
+//     1 │ import 5::foo
+//       │        ^ invalid importDefinition
+//       │
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

@@ -28,11 +28,12 @@ import vadl.utils.SourceLocation;
  */
 @SuppressWarnings("MissingJavadocMethod")
 public final class RecordTypeDefinition extends Definition implements IdentifiableNode {
-  public Identifier name;
+  public IdentifierOrPlaceholder name;
   public RecordType recordType;
   public SourceLocation loc;
 
-  public RecordTypeDefinition(Identifier name, RecordType recordType, SourceLocation loc) {
+  public RecordTypeDefinition(IdentifierOrPlaceholder name, RecordType recordType,
+                              SourceLocation loc) {
     this.name = name;
     this.recordType = recordType;
     this.loc = loc;
@@ -84,6 +85,6 @@ public final class RecordTypeDefinition extends Definition implements Identifiab
 
   @Override
   public Identifier identifier() {
-    return name;
+    return (Identifier) name;
   }
 }

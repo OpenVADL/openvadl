@@ -1,0 +1,22 @@
+// INCLUDE-PRETTY-PRINT
+
+instruction set architecture RelocationWithMacroPlaceholder = {
+  model RelocName(): Id = { my_reloc }
+
+  relocation $RelocName()( symbol : Bits<32> ) -> UInt<20> = symbol as UInt<20>
+}
+
+
+//  Reported Diagnostics:
+//
+//  No diagnostics were reported, the input was correctly parsed, typechecked and lowered.
+//
+//
+//  Pretty Print:
+//
+//  instruction set architecture RelocationWithMacroPlaceholder = {
+//    relocation my_reloc (symbol : Bits<32>) -> UInt<20> = symbol as UInt<20>
+//  }
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

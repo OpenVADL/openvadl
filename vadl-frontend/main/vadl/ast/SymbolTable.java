@@ -252,6 +252,18 @@ public class SymbolTable {
   }
 
   /**
+   * A wrapper for {@link #defineSymbol(String, Node)} for {@link RecordTypeDefinition}.
+   *
+   * @param recordTypeDefinition to be added to the scope, name will be automatically infered.
+   */
+  void addRecordDefinition(RecordTypeDefinition recordTypeDefinition) {
+    // Only inject records that got a name.
+    if (recordTypeDefinition.name instanceof Identifier id) {
+      defineSymbol(id.name, recordTypeDefinition);
+    }
+  }
+
+  /**
    * Internal use only.
    * Finds a symbol in the current scope.
    *
