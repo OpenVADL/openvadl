@@ -511,10 +511,10 @@ instruction set architecture AArch32v6 = {
     assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
     }
 
-  model Select  () : Ex = {(if APSR.GE(3) = 0 then R(rm)(31..24) else  R(rm)(31..24),
-                            if APSR.GE(2) = 0 then R(rm)(23..16) else  R(rm)(23..16),
-                            if APSR.GE(1) = 0 then R(rm)(15.. 8) else  R(rm)(15.. 8),
-                            if APSR.GE(0) = 0 then R(rm)( 7.. 0) else  R(rm)( 7.. 0))}
+  model Select  () : Ex = {(if APSR.GE(3) = 0 then R(rm)(31..24) else  R(rn)(31..24),
+                            if APSR.GE(2) = 0 then R(rm)(23..16) else  R(rn)(23..16),
+                            if APSR.GE(1) = 0 then R(rm)(15.. 8) else  R(rn)(15.. 8),
+                            if APSR.GE(0) = 0 then R(rm)( 7.. 0) else  R(rn)( 7.. 0))}
 
   model VArith16 (op : BinOp) : Ex = {
     (R(rn)(31..16) $op R(rm)(31..16), R(rn)(15.. 0) $op R(rm)(15.. 0))}
