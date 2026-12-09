@@ -223,9 +223,14 @@ public class MacroTests {
     var fileSystem = new SingleFileVirtualFileSystem(prog, path);
     var exception = Assertions.assertThrows(DiagnosticList.class,
         () -> Frontend.parseToNameResolvedAst(path, fileSystem));
-    var location = exception.items.get(0).multiLocation.primaryLocation().location();
-    Assertions.assertEquals(1, location.expandedFromStack().size());
-    Assertions.assertEquals(5, location.expandedFromStack().getFirst().begin().line());
+    var diagnostic = exception.items.get(0);
+    // The location itself is a direct one that points into the model.
+    Assertions.assertEquals(2, diagnostic.multiLocation.primaryLocation().location().begin().line());
+    // The invocation it was expanded from is stored in the macro trace.
+    Assertions.assertEquals(1, diagnostic.macroTraces.size());
+    var trace = diagnostic.macroTraces.getFirst();
+    Assertions.assertEquals(1, trace.size());
+    Assertions.assertEquals(5, trace.getFirst().begin().line());
   }
 
   @Test
@@ -246,12 +251,16 @@ public class MacroTests {
         """;
 
     var exception = Assertions.assertThrows(DiagnosticList.class, () -> Frontend.parseToNameResolvedAst(prog));
-    var location = exception.items.get(0).multiLocation.primaryLocation().location();
-    Assertions.assertEquals(2, location.expandedFromStack().size());
-    var firstExpanded = location.expandedFromStack().getFirst();
-    var secondExpanded = location.expandedFromStack().get(1);
-    Assertions.assertEquals(6, firstExpanded.begin().line());
-    Assertions.assertEquals(9, secondExpanded.begin().line());
+    var diagnostic = exception.items.get(0);
+    Assertions.assertEquals(2, diagnostic.multiLocation.primaryLocation().location().begin().line());
+    Assertions.assertEquals(1, diagnostic.macroTraces.size());
+    // The trace is ordered from the outermost to the innermost invocation.
+    var trace = diagnostic.macroTraces.getFirst();
+    Assertions.assertEquals(2, trace.size());
+    var outermostExpanded = trace.get(0);
+    var innermostExpanded = trace.get(1);
+    Assertions.assertEquals(9, outermostExpanded.begin().line());
+    Assertions.assertEquals(6, innermostExpanded.begin().line());
   }
 
   @Test
