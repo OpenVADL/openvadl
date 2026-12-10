@@ -73,7 +73,7 @@ constant j = i as Dim_2_a
 //    . : IntegerLiteral literal: 16 (16) type: Const<16>
 //    ConstantDefinition name: "d2" evaluatedValue: 844433520132096
 //    . CastExpr type: Bits<4><16>
-//    . : GroupedExpr type: Bits<64>
+//    . : GroupedExpr type: Bits<4><16>
 //    . : ' CastExpr type: Bits<16>
 //    . : ' | IntegerLiteral literal: 3 (3) type: Const<3>
 //    . : ' | TypeLiteral type: Bits<16>
@@ -88,9 +88,9 @@ constant j = i as Dim_2_a
 //    . : ' Identifier name: "Dim_2_a" type: null
 //    ConstantDefinition name: "d3" evaluatedValue: 36346553384763581871632909800112128
 //    . CastExpr type: Bits<2><4><16>
-//    . : GroupedExpr type: Bits<128>
+//    . : GroupedExpr type: Bits<2><4><16>
 //    . : ' CastExpr type: Bits<4><16>
-//    . : ' | GroupedExpr type: Bits<64>
+//    . : ' | GroupedExpr type: Bits<4><16>
 //    . : ' | . CastExpr type: Bits<16>
 //    . : ' | . : IntegerLiteral literal: 7 (7) type: Const<7>
 //    . : ' | . : TypeLiteral type: Bits<16>
@@ -105,7 +105,7 @@ constant j = i as Dim_2_a
 //    . : ' | TypeLiteral type: Bits<4><16>
 //    . : ' | . Identifier name: "Dim_2_a" type: null
 //    . : ' CastExpr type: Bits<4><16>
-//    . : ' | GroupedExpr type: Bits<64>
+//    . : ' | GroupedExpr type: Bits<4><16>
 //    . : ' | . CastExpr type: Bits<16>
 //    . : ' | . : IntegerLiteral literal: 3 (3) type: Const<3>
 //    . : ' | . : TypeLiteral type: Bits<16>

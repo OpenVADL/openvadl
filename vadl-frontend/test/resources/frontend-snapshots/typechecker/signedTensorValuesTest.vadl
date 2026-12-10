@@ -15,7 +15,7 @@ constant d = a(2)
 //
 //    ConstantDefinition name: "a" evaluatedValue: -194313
 //    . CastExpr type: SInt<3><8>
-//    . : GroupedExpr type: Bits<24>
+//    . : GroupedExpr type: SInt<3><8>
 //    . : ' CastExpr type: SInt<8>
 //    . : ' | UnaryExpr operator: UnOp - type: Const<-3>
 //    . : ' | . IntegerLiteral literal: 3 (3) type: Const<3>
