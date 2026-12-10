@@ -65,6 +65,7 @@ import vadl.ast.nodes.StringLiteral;
 import vadl.ast.nodes.SymbolExpr;
 import vadl.ast.nodes.TypeLiteral;
 import vadl.ast.nodes.UnaryExpr;
+import vadl.ast.nodes.VariableTensorExpr;
 import vadl.ast.nodes.WildcardLiteral;
 import vadl.types.BitsType;
 import vadl.types.BoolType;
@@ -390,6 +391,20 @@ class ConstantEvaluator implements ExprVisitor<ConstantValue> {
         .map(this::eval)
         .toList();
     return concat(args);
+  }
+
+  @Override
+  public ConstantValue visit(VariableTensorExpr expr) {
+    var type = (TensorType) expr.type();
+    var element = eval(expr.element).toViamConstant();
+    var elementBits = element.unsignedInteger();
+    var bits = elementBits;
+    for (int i = 1; i < type.outerMostDimension(); i++) {
+      bits = bits.shiftLeft(element.type().bitWidth()).or(elementBits);
+    }
+    var flatType = type.flattenBitsType();
+    var value = BigIntUtils.fromTwosComplement(bits, flatType.bitWidth(), flatType.isSigned());
+    return new ConstantValue(value, flatType);
   }
 
   @Override

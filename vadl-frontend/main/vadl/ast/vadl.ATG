@@ -304,6 +304,7 @@ TOKENS
   SYM_PLUS_EQ     = "+=".
   SYM_QUESTION    = "?".
   SYM_RANGE       = "..".
+  SYM_ELLIPSIS    = "...".
   SYM_ROTL        = "<<>".
   SYM_ROTR        = "<>>".
   SYM_SAT_ADD     = "+|".
@@ -1859,22 +1860,29 @@ A micro architecture definition (#microArchitectureDefinition) is shown in line 
   | macroReplacement<out Node n,  BasicSyntaxType.EX> (. expr = (Expr) n; .)
   .
 
-  groupedExpression<out Expr expr> (. var startLoc = nextTokenLoc(); ArrayList<Expr> items = new ArrayList<>(); .)
+  groupedExpression<out Expr expr> (. var startLoc = nextTokenLoc(); var items = new ArrayList<Expr>(); boolean repeat = false; .)
   = SYM_PAREN_OPEN
     expression<out Expr inner, BIN_OPS>   (. items.add(inner); .)
-    {
+    [
       SYM_COMMA
-      expression<out Expr next, BIN_OPS>  (. items.add(next); .)
-    }
+      (
+        SYM_ELLIPSIS                       (. repeat = true; .)
+      | expression<out Expr next, BIN_OPS> (. items.add(next); .)
+        {
+          SYM_COMMA
+          expression<out Expr rest, BIN_OPS> (. items.add(rest); .)
+        }
+      )
+    ]
     SYM_PAREN_CLOSE                       (.
-                                              if (items.size() == 1 && !(items.getFirst() instanceof BinaryExpr)) {
-                                                // Optimization
-                                                // No need to allocate a group if they were only written to indicate
-                                                // parsing preference. For binary expr we need to preserve it because
-                                                // they might be reordered later.
-                                                expr = items.getFirst();
+                                              var loc = startLoc.join(lastTokenLoc());
+                                              if (repeat) {
+                                                expr = new VariableTensorExpr(inner, loc);
+                                              } else if (items.size() == 1 && !(inner instanceof BinaryExpr)) {
+                                                // Preserve grouping of binary expressions for precedence reordering.
+                                                expr = inner;
                                               } else {
-                                                expr = new GroupedExpr(items, startLoc.join(lastTokenLoc()));
+                                                expr = new GroupedExpr(items, loc);
                                               }
                                           .)
   .

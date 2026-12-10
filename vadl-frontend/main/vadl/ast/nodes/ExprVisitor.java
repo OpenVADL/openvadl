@@ -24,6 +24,8 @@ public interface ExprVisitor<R> {
 
   public R visit(GroupedExpr expr);
 
+  public R visit(VariableTensorExpr expr);
+
   public R visit(IntegerLiteral expr);
 
   public R visit(WildcardLiteral expr);

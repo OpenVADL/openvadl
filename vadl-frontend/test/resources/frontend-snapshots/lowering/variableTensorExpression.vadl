@@ -1,0 +1,53 @@
+// INCLUDE-VIAM-DUMP
+
+function repeat(x: Bits<4>) -> Bits<5><4> = (x, ...)
+function rows(a: SInt<4>, b: SInt<4>) -> SInt<3><3><4> = ((a, ...), (b, ...), (a, ...))
+
+
+//  Reported Diagnostics:
+//
+//  No diagnostics were reported, the input was correctly parsed, typechecked and lowered.
+//
+//
+//  VIAM Dump:
+//
+//    Specification name: "variableTensorExpression"
+//    . Definitions: 2
+//    . Function name: "repeat"
+//    . : Type: (Bits<4>)->Bits<20>
+//    . : Signature: (Bits<4>) -> Bits<20>
+//    . : Parameters: [x:b4]
+//    . : Behavior Graph:
+//    . : ' n0 FuncParam   in: ()      succ: ()     type: b4    param: x   index: 0
+//    . : ' n1 BuiltInCall in: (n0 n0) succ: ()     type: b8    builtin: VADL::concat
+//    . : ' n2 BuiltInCall in: (n1 n1) succ: ()     type: b16   builtin: VADL::concat
+//    . : ' n3 BuiltInCall in: (n2 n0) succ: ()     type: b20   builtin: VADL::concat
+//    . : ' n4 Return      in: (n3)    succ: ()     retType: b20
+//    . : ' n5 Start       in: ()      succ: (n4)   next: set
+//    . : Parameter name: "x"
+//    . : ' Index: 0
+//    . : ' Type: b4
+//    . Function name: "rows"
+//    . : Type: (SInt<4>,SInt<4>)->SInt<36>
+//    . : Signature: (SInt<4>, SInt<4>) -> SInt<36>
+//    . : Parameters: [a:i4, b:i4]
+//    . : Behavior Graph:
+//    . : ' n0 FuncParam   in: ()      succ: ()     type: i4    param: a   index: 0
+//    . : ' n1 BuiltInCall in: (n0 n0) succ: ()     type: b8    builtin: VADL::concat
+//    . : ' n2 BuiltInCall in: (n1 n0) succ: ()     type: i12   builtin: VADL::concat
+//    . : ' n3 FuncParam   in: ()      succ: ()     type: i4    param: b   index: 1
+//    . : ' n4 BuiltInCall in: (n3 n3) succ: ()     type: b8    builtin: VADL::concat
+//    . : ' n5 BuiltInCall in: (n4 n3) succ: ()     type: i12   builtin: VADL::concat
+//    . : ' n6 BuiltInCall in: (n2 n5) succ: ()     type: b24   builtin: VADL::concat
+//    . : ' n7 BuiltInCall in: (n6 n2) succ: ()     type: b36   builtin: VADL::concat
+//    . : ' n8 Return      in: (n7)    succ: ()     retType: b36
+//    . : ' n9 Start       in: ()      succ: (n8)   next: set
+//    . : Parameter name: "a"
+//    . : ' Index: 0
+//    . : ' Type: i4
+//    . : Parameter name: "b"
+//    . : ' Index: 1
+//    . : ' Type: i4
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

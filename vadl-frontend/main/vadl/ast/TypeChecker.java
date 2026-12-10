@@ -161,6 +161,7 @@ import vadl.ast.nodes.TypedFormatField;
 import vadl.ast.nodes.TypedNode;
 import vadl.ast.nodes.UnaryExpr;
 import vadl.ast.nodes.UsingDefinition;
+import vadl.ast.nodes.VariableTensorExpr;
 import vadl.ast.nodes.WildcardLiteral;
 import vadl.error.DeferredDiagnosticStore;
 import vadl.error.Diagnostic;
@@ -3659,6 +3660,22 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
         .description(
             "The concatenation operation can only be applied on a set of strings or a set of bits.")
         .build());
+  }
+
+  @Override
+  public Void visit(VariableTensorExpr expr) {
+    if (!(expectedType instanceof TensorType tensor)) {
+      throw addErrorAndStopChecking(error("Type Mismatch", expr)
+          .locationDescription(expr,
+              "A variable tensor expression requires an expected tensor type.")
+          .build());
+    }
+
+    var elementType = tensor.pop();
+    checkWith(expr.element, elementType);
+    expr.element = tryWrapImplicitCast(expr.element, elementType);
+    expr.type = tensor;
+    return null;
   }
 
   @Override

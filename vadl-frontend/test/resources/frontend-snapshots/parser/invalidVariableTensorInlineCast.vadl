@@ -1,0 +1,22 @@
+// Invalid syntax, the cast must be outside of the repetition
+constant result = (1, ... as Bits<8><1>)
+
+
+//  Reported Diagnostics:
+//
+//  error: Parsing Error
+//       ╭── test/resources/frontend-snapshots/parser/invalidVariableTensorInlineCast.vadl:2:27
+//       │
+//     2 │ constant result = (1, ... as Bits<8><1>)
+//       │                           ^^ The parser expected `)` here.
+//       │
+//
+//  error: Parsing Error
+//       ╭── test/resources/frontend-snapshots/parser/invalidVariableTensorInlineCast.vadl:2:40
+//       │
+//     2 │ constant result = (1, ... as Bits<8><1>)
+//       │                                        ^ this symbol not expected in vadl
+//       │
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

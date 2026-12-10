@@ -367,6 +367,11 @@ public abstract class DefaultAstVisitor<T> implements AstVisitor<T> {
   }
 
   @Override
+  public T visit(VariableTensorExpr expr) {
+    return visitExpression(expr);
+  }
+
+  @Override
   public T visit(IntegerLiteral expr) {
     return visitExpression(expr);
   }

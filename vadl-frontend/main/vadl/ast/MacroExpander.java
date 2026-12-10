@@ -150,6 +150,7 @@ import vadl.ast.nodes.TypedFormatField;
 import vadl.ast.nodes.UnOp;
 import vadl.ast.nodes.UnaryExpr;
 import vadl.ast.nodes.UsingDefinition;
+import vadl.ast.nodes.VariableTensorExpr;
 import vadl.ast.nodes.WildcardLiteral;
 import vadl.error.Diagnostic;
 import vadl.error.DiagnosticList;
@@ -555,6 +556,11 @@ class MacroExpander
   @Override
   public Expr visit(GroupedExpr expr) {
     return new GroupedExpr(expandExprs(expr.expressions), copyLoc(expr.loc));
+  }
+
+  @Override
+  public Expr visit(VariableTensorExpr expr) {
+    return new VariableTensorExpr(expandExpr(expr.element), copyLoc(expr.loc));
   }
 
   @Override
