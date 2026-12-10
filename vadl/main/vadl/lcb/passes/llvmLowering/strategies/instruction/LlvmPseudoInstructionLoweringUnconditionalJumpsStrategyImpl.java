@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText : © 2025 TU Wien <vadl@tuwien.ac.at>
+// SPDX-FileCopyrightText : © 2025-2026 TU Wien <vadl@tuwien.ac.at>
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // This program is free software: you can redistribute it and/or modify
@@ -41,7 +41,6 @@ import vadl.lcb.passes.llvmLowering.domain.selectionDag.LlvmBrSD;
 import vadl.lcb.passes.llvmLowering.domain.selectionDag.LlvmFieldAccessRefNode;
 import vadl.lcb.passes.llvmLowering.strategies.LlvmInstructionLoweringStrategy;
 import vadl.lcb.passes.llvmLowering.strategies.LlvmPseudoInstructionLowerStrategy;
-import vadl.lcb.passes.llvmLowering.tablegen.model.TableGenInstAlias;
 import vadl.lcb.passes.llvmLowering.tablegen.model.TableGenPattern;
 import vadl.lcb.passes.llvmLowering.tablegen.model.TableGenSelectionWithOutputPattern;
 import vadl.lcb.passes.llvmLowering.tablegen.model.tableGenOperand.TableGenInstructionLabelOperand;
@@ -73,7 +72,6 @@ public class LlvmPseudoInstructionLoweringUnconditionalJumpsStrategyImpl extends
   @Override
   public Optional<LlvmLoweringRecord.Pseudo> lowerInstruction(
       Abi abi,
-      List<TableGenInstAlias> instAliases,
       PseudoInstruction pseudo,
       IsaMachineInstructionMatchingPass.Result labelledMachineInstructions,
       DetermineRegisterUsesAndDefsPass.Info info,
@@ -145,8 +143,7 @@ public class LlvmPseudoInstructionLoweringUnconditionalJumpsStrategyImpl extends
               tableGenRecord.get().info().defs());
           return Optional.of(
               new LlvmLoweringRecord.Pseudo(newInfo,
-                  generatePatternVariations(pseudo, record),
-                  instAliases));
+                  generatePatternVariations(pseudo, record)));
         } else {
           return Optional.empty();
         }

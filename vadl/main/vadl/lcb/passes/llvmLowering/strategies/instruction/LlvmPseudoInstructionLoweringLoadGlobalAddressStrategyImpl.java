@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText : © 2025 TU Wien <vadl@tuwien.ac.at>
+// SPDX-FileCopyrightText : © 2025-2026 TU Wien <vadl@tuwien.ac.at>
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // This program is free software: you can redistribute it and/or modify
@@ -28,7 +28,6 @@ import vadl.lcb.passes.llvmLowering.LlvmLoweringPass;
 import vadl.lcb.passes.llvmLowering.domain.LlvmLoweringRecord;
 import vadl.lcb.passes.llvmLowering.strategies.LlvmInstructionLoweringStrategy;
 import vadl.lcb.passes.llvmLowering.strategies.LlvmPseudoInstructionLowerStrategy;
-import vadl.lcb.passes.llvmLowering.tablegen.model.TableGenInstAlias;
 import vadl.lcb.passes.llvmLowering.tablegen.model.TableGenPattern;
 import vadl.viam.Abi;
 import vadl.viam.Instruction;
@@ -67,12 +66,11 @@ public class LlvmPseudoInstructionLoweringLoadGlobalAddressStrategyImpl
   @Override
   public Optional<LlvmLoweringRecord.Pseudo> lowerInstruction(
       Abi abi,
-      List<TableGenInstAlias> instAliases,
       PseudoInstruction pseudo,
       IsaMachineInstructionMatchingPass.Result supportedInstructions,
       DetermineRegisterUsesAndDefsPass.Info info,
       boolean generatePatterns) {
-    var record = super.lowerInstruction(abi, instAliases, pseudo, supportedInstructions, info,
+    var record = super.lowerInstruction(abi, pseudo, supportedInstructions, info,
         generatePatterns);
 
     if (record.isPresent()) {
