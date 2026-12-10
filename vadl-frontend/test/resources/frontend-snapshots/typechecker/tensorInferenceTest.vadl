@@ -1,0 +1,98 @@
+// INCLUDE-AST-DUMP
+
+using Dim_1_a = Bits<16>
+using Dim_2_a = Dim_1_a<4>
+using Dim_3_a = Dim_2_a<2>
+
+constant t1: Bits<4><32> = (1, 2, 3, 4)
+constant t2 = ((7, 6, 5, 4), (3, 2, 1, 0)) as Dim_3_a
+constant t3: Dim_3_a = ((7, 6, 5, 4), (3, 2, 1, 0))
+constant t4 = t1(1)
+
+
+//  Reported Diagnostics:
+//
+//  No diagnostics were reported, the input was correctly parsed, typechecked and lowered.
+//
+//
+//  Dumped AST:
+//
+//    UsingDefinition name: "Dim_1_a"
+//    . TypeLiteral type: Bits<16>
+//    . : Identifier name: "Bits" type: null
+//    . : IntegerLiteral literal: 16 (16) type: Const<16>
+//    UsingDefinition name: "Dim_2_a"
+//    . TypeLiteral type: Bits<4><16>
+//    . : Identifier name: "Dim_1_a" type: null
+//    . : IntegerLiteral literal: 4 (4) type: Const<4>
+//    UsingDefinition name: "Dim_3_a"
+//    . TypeLiteral type: Bits<2><4><16>
+//    . : Identifier name: "Dim_2_a" type: null
+//    . : IntegerLiteral literal: 2 (2) type: Const<2>
+//    ConstantDefinition name: "t1" evaluatedValue: 79228162551157825753847955460
+//    . TypeLiteral type: Bits<4><32>
+//    . : Identifier name: "Bits" type: null
+//    . : IntegerLiteral literal: 4 (4) type: Const<4>
+//    . : IntegerLiteral literal: 32 (32) type: Const<32>
+//    . GroupedExpr type: Bits<4><32>
+//    . : CastExpr type: Bits<32>
+//    . : ' IntegerLiteral literal: 1 (1) type: Const<1>
+//    . : CastExpr type: Bits<32>
+//    . : ' IntegerLiteral literal: 2 (2) type: Const<2>
+//    . : CastExpr type: Bits<32>
+//    . : ' IntegerLiteral literal: 3 (3) type: Const<3>
+//    . : CastExpr type: Bits<32>
+//    . : ' IntegerLiteral literal: 4 (4) type: Const<4>
+//    ConstantDefinition name: "t2" evaluatedValue: 36346553384763581871632909800112128
+//    . CastExpr type: Bits<2><4><16>
+//    . : GroupedExpr type: Bits<2><4><16>
+//    . : ' GroupedExpr type: Bits<4><16>
+//    . : ' | CastExpr type: Bits<16>
+//    . : ' | . IntegerLiteral literal: 7 (7) type: Const<7>
+//    . : ' | CastExpr type: Bits<16>
+//    . : ' | . IntegerLiteral literal: 6 (6) type: Const<6>
+//    . : ' | CastExpr type: Bits<16>
+//    . : ' | . IntegerLiteral literal: 5 (5) type: Const<5>
+//    . : ' | CastExpr type: Bits<16>
+//    . : ' | . IntegerLiteral literal: 4 (4) type: Const<4>
+//    . : ' GroupedExpr type: Bits<4><16>
+//    . : ' | CastExpr type: Bits<16>
+//    . : ' | . IntegerLiteral literal: 3 (3) type: Const<3>
+//    . : ' | CastExpr type: Bits<16>
+//    . : ' | . IntegerLiteral literal: 2 (2) type: Const<2>
+//    . : ' | CastExpr type: Bits<16>
+//    . : ' | . IntegerLiteral literal: 1 (1) type: Const<1>
+//    . : ' | CastExpr type: Bits<16>
+//    . : ' | . IntegerLiteral literal: 0 (0) type: Const<0>
+//    . : TypeLiteral type: Bits<2><4><16>
+//    . : ' Identifier name: "Dim_3_a" type: null
+//    ConstantDefinition name: "t3" evaluatedValue: 36346553384763581871632909800112128
+//    . TypeLiteral type: Bits<2><4><16>
+//    . : Identifier name: "Dim_3_a" type: null
+//    . GroupedExpr type: Bits<2><4><16>
+//    . : GroupedExpr type: Bits<4><16>
+//    . : ' CastExpr type: Bits<16>
+//    . : ' | IntegerLiteral literal: 7 (7) type: Const<7>
+//    . : ' CastExpr type: Bits<16>
+//    . : ' | IntegerLiteral literal: 6 (6) type: Const<6>
+//    . : ' CastExpr type: Bits<16>
+//    . : ' | IntegerLiteral literal: 5 (5) type: Const<5>
+//    . : ' CastExpr type: Bits<16>
+//    . : ' | IntegerLiteral literal: 4 (4) type: Const<4>
+//    . : GroupedExpr type: Bits<4><16>
+//    . : ' CastExpr type: Bits<16>
+//    . : ' | IntegerLiteral literal: 3 (3) type: Const<3>
+//    . : ' CastExpr type: Bits<16>
+//    . : ' | IntegerLiteral literal: 2 (2) type: Const<2>
+//    . : ' CastExpr type: Bits<16>
+//    . : ' | IntegerLiteral literal: 1 (1) type: Const<1>
+//    . : ' CastExpr type: Bits<16>
+//    . : ' | IntegerLiteral literal: 0 (0) type: Const<0>
+//    ConstantDefinition name: "t4" evaluatedValue: 3
+//    . CallIndexExpr type: Bits<32>
+//    . : Identifier name: "t1" type: null
+//    . : ArgsIndices
+//    . : ' IntegerLiteral literal: 1 (1) type: Const<1>
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

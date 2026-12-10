@@ -3585,7 +3585,20 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
       return null;
     }
 
-    var types = checkExpressions(expr.expressions);
+    var innerExpectedType = this.expectedType == null ? null : switch (this.expectedType) {
+      case StringType stringType -> Type.string();
+      case TensorType tensorType -> {
+        if (tensorType.outerMostDimension() != expr.expressions.size()) {
+          yield null;
+        }
+        yield tensorType.pop();
+      }
+      default -> null;
+    };
+
+    var types = expr.expressions.stream()
+        .map(inner -> checkWith(inner, innerExpectedType))
+        .toList();
 
     // String concatination
     if (types.stream().allMatch(x -> x instanceof StringType)) {
@@ -3595,17 +3608,25 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
 
     // Bits concatination
 
-    // If there are constants values and only one "concrete" type we can cast the constants to that
-    // one.
+    // Deal with constant values
+    // If there is only one concrete type,  let's apply it to all parts.
+    // If we expect a Tensor let's use that
     if (types.stream().anyMatch(x -> x instanceof ConstantType)) {
       var concreteTypes =
           types.stream().filter(x -> !(x instanceof ConstantType)).distinct().toList();
+
+      // No concrete type maybe use the expected type
       if (concreteTypes.isEmpty()) {
-        addErrorAndStopChecking(error("Type Mismatch", expr)
-            .locationDescription(expr,
-                "At least one value has to have a concrete bitwidth for a concatenation")
-            .build());
+        if (innerExpectedType == null) {
+          addErrorAndStopChecking(error("Type Mismatch", expr)
+              .locationDescription(expr,
+                  "At least one value has to have a concrete bitwidth for a concatenation")
+              .build());
+        }
+
+        concreteTypes = List.of(innerExpectedType);
       }
+
       if (concreteTypes.size() > 1) {
         addErrorAndStopChecking(error("Type Mismatch", expr)
             .locationDescription(expr,
@@ -3618,13 +3639,17 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
             .build());
       }
 
-      expr.expressions.replaceAll(e -> wrapImplicitCast(e, concreteTypes.get(0)));
+      final var wrappedType = concreteTypes.getFirst();
+      expr.expressions.replaceAll(e -> wrapImplicitCast(e, wrappedType));
       types = checkExpressions(expr.expressions);
     }
 
     if (types.stream().allMatch(x -> x instanceof DataType)) {
       var width = types.stream().map(t -> ((DataType) t).bitWidth()).reduce(0, Integer::sum);
-      expr.type = Type.bits(width);
+      // If the expected tensor has the same bitwidth, the concatenation is a value of that type.
+      expr.type = expectedType instanceof TensorType tensorType && tensorType.bitWidth() == width
+          ? tensorType
+          : Type.bits(width);
       return null;
     }
 

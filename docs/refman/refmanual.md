@@ -153,9 +153,8 @@ using Dim_2_a = Dim_1_a<4>
 using Dim_3_a = Dim_2_a<2>
 using Dim_3_b = Bits<2><4><16>                     // equivalent to Dim_3_a
  
-constant d2 = (3 as Dim_1_a, 2, 1, 0) as Dim_2_a   // specified with highest index first
-constant d3 = ((7 as Dim_1_a, 6, 5, 4),
-               (3 as Dim_1_a, 2, 1, 0)) as Dim_3_a
+constant d2 = (3, 2, 1, 0) as Dim_2_a               // specified with highest index first
+constant d3 = ((7, 6, 5, 4), (3, 2, 1, 0)) as Dim_3_a
  
 constant a = d2(3)                     // is 3 as Dim_1_a (Bits<16>)
 constant b = d2(3)(15)                 // is 0 as Bits<1>

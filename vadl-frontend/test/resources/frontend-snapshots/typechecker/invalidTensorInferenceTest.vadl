@@ -1,0 +1,23 @@
+constant t1: Bits<4><32> = (1, 2, 3)
+
+constant t2: Bits<4><32> = (1, 2, 3, 4, 5)
+
+
+//  Reported Diagnostics:
+//
+//  error: Type Mismatch
+//       ╭── test/resources/frontend-snapshots/typechecker/invalidTensorInferenceTest.vadl:1:28
+//       │
+//     1 │ constant t1: Bits<4><32> = (1, 2, 3)
+//       │                            ^^^^^^^^^ At least one value has to have a concrete bitwidth for a concatenation
+//       │
+//
+//  error: Type Mismatch
+//       ╭── test/resources/frontend-snapshots/typechecker/invalidTensorInferenceTest.vadl:3:28
+//       │
+//     3 │ constant t2: Bits<4><32> = (1, 2, 3, 4, 5)
+//       │                            ^^^^^^^^^^^^^^^ At least one value has to have a concrete bitwidth for a concatenation
+//       │
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests
