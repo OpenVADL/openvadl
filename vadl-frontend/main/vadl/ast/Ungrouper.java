@@ -125,6 +125,7 @@ import vadl.ast.nodes.TypeLiteral;
 import vadl.ast.nodes.TypedFormatField;
 import vadl.ast.nodes.UnaryExpr;
 import vadl.ast.nodes.UsingDefinition;
+import vadl.ast.nodes.VariableTensorExpr;
 import vadl.ast.nodes.WildcardLiteral;
 
 /**
@@ -178,6 +179,12 @@ public class Ungrouper
       return expr.expressions.get(0).accept(this);
     }
     expr.expressions.replaceAll(e -> e.accept(this));
+    return expr;
+  }
+
+  @Override
+  public Expr visit(VariableTensorExpr expr) {
+    expr.element = expr.element.accept(this);
     return expr;
   }
 

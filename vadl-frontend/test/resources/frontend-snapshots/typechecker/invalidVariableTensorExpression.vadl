@@ -1,0 +1,38 @@
+constant untyped = (1, ...)
+constant scalar : Bits<8> = (1, ...)
+constant tooWide : Bits<8><1> = (2, ...)
+constant wrongShape : Bits<3><8><1> = ((1, ...), (0, ...))
+
+
+//  Reported Diagnostics:
+//
+//  error: Type Mismatch
+//       ╭── test/resources/frontend-snapshots/typechecker/invalidVariableTensorExpression.vadl:1:20
+//       │
+//     1 │ constant untyped = (1, ...)
+//       │                    ^^^^^^^^ A variable tensor expression requires an expected tensor type.
+//       │
+//
+//  error: Type Mismatch
+//       ╭── test/resources/frontend-snapshots/typechecker/invalidVariableTensorExpression.vadl:2:29
+//       │
+//     2 │ constant scalar : Bits<8> = (1, ...)
+//       │                             ^^^^^^^^ A variable tensor expression requires an expected tensor type.
+//       │
+//
+//  error: Type Mismatch
+//       ╭── test/resources/frontend-snapshots/typechecker/invalidVariableTensorExpression.vadl:3:34
+//       │
+//     3 │ constant tooWide : Bits<8><1> = (2, ...)
+//       │                                  ^ Expected `Bits<1>` but got `Const<2>`.
+//       │
+//
+//  error: Type Mismatch
+//       ╭── test/resources/frontend-snapshots/typechecker/invalidVariableTensorExpression.vadl:4:40
+//       │
+//     4 │ constant wrongShape : Bits<3><8><1> = ((1, ...), (0, ...))
+//       │                                        ^^^^^^^^ A variable tensor expression requires an expected tensor type.
+//       │
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

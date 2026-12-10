@@ -107,6 +107,7 @@ import vadl.ast.nodes.SymbolExpr;
 import vadl.ast.nodes.TypeLiteral;
 import vadl.ast.nodes.TypedFormatField;
 import vadl.ast.nodes.UnaryExpr;
+import vadl.ast.nodes.VariableTensorExpr;
 import vadl.ast.nodes.WildcardLiteral;
 import vadl.error.DeferredDiagnosticStore;
 import vadl.types.BitsType;
@@ -123,6 +124,7 @@ import vadl.types.UIntType;
 import vadl.utils.BigIntUtils;
 import vadl.utils.Either;
 import vadl.utils.Pair;
+import vadl.utils.SourceLocation;
 import vadl.utils.WithLocation;
 import vadl.viam.ArtificialResource;
 import vadl.viam.Constant;
@@ -1171,6 +1173,34 @@ class BehaviorLowering implements StatementVisitor<SubgraphContext>, ExprVisitor
     }
 
     return call;
+  }
+
+  @Override
+  public ExpressionNode visit(VariableTensorExpr expr) {
+    var type = (TensorType) expr.type();
+    var element = fetch(expr.element);
+    if (type.outerMostDimension() == 1) {
+      return element;
+    }
+    var result = repeatTensorElement(element, type.outerMostDimension(), expr.loc);
+    result.setType(getViamType(type));
+    return result;
+  }
+
+  private static ExpressionNode repeatTensorElement(ExpressionNode element, int count,
+                                                    SourceLocation location) {
+    if (count == 1) {
+      return element;
+    }
+    var half = repeatTensorElement(element, count / 2, location);
+    var pair = BuiltInCall.of(BuiltInTable.CONCATENATE_BITS, half, half);
+    pair.setSourceLocation(location);
+    if (count % 2 == 0) {
+      return pair;
+    }
+    var result = BuiltInCall.of(BuiltInTable.CONCATENATE_BITS, pair, element);
+    result.setSourceLocation(location);
+    return result;
   }
 
   @Override

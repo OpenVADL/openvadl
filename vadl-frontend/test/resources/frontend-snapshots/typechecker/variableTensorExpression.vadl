@@ -1,0 +1,75 @@
+// INCLUDE-AST-DUMP
+
+model fill(element: Ex) : Ex = { ($element, ...) }
+
+constant count = 8
+constant ones : Bits<count><1> = $fill(1)
+constant rows : Bits<3><count><4> = ((1, ...), (2, ...), (3, ...))
+constant plane : Bits<2><3><4> = ((5, ...), ...)
+constant signed : SInt<2><3> = (-2, ...)
+constant single : Bits<1><4> = (9, ...)
+
+
+//  Reported Diagnostics:
+//
+//  No diagnostics were reported, the input was correctly parsed, typechecked and lowered.
+//
+//
+//  Dumped AST:
+//
+//    ConstantDefinition name: "count" evaluatedValue: 8
+//    . IntegerLiteral literal: 8 (8) type: Const<8>
+//    ConstantDefinition name: "ones" evaluatedValue: 255
+//    . TypeLiteral type: Bits<8><1>
+//    . : Identifier name: "Bits" type: null
+//    . : Identifier name: "count" type: Const<8>
+//    . : IntegerLiteral literal: 1 (1) type: Const<1>
+//    . VariableTensorExpr type: Bits<8><1>
+//    . : CastExpr type: Bits<1>
+//    . : ' IntegerLiteral literal: 1 (1) type: Const<1>
+//    ConstantDefinition name: "rows" evaluatedValue: 5281877502180738778103231283
+//    . TypeLiteral type: Bits<3><8><4>
+//    . : Identifier name: "Bits" type: null
+//    . : IntegerLiteral literal: 3 (3) type: Const<3>
+//    . : Identifier name: "count" type: Const<8>
+//    . : IntegerLiteral literal: 4 (4) type: Const<4>
+//    . GroupedExpr type: Bits<3><8><4>
+//    . : VariableTensorExpr type: Bits<8><4>
+//    . : ' CastExpr type: Bits<4>
+//    . : ' | IntegerLiteral literal: 1 (1) type: Const<1>
+//    . : VariableTensorExpr type: Bits<8><4>
+//    . : ' CastExpr type: Bits<4>
+//    . : ' | IntegerLiteral literal: 2 (2) type: Const<2>
+//    . : VariableTensorExpr type: Bits<8><4>
+//    . : ' CastExpr type: Bits<4>
+//    . : ' | IntegerLiteral literal: 3 (3) type: Const<3>
+//    ConstantDefinition name: "plane" evaluatedValue: 5592405
+//    . TypeLiteral type: Bits<2><3><4>
+//    . : Identifier name: "Bits" type: null
+//    . : IntegerLiteral literal: 2 (2) type: Const<2>
+//    . : IntegerLiteral literal: 3 (3) type: Const<3>
+//    . : IntegerLiteral literal: 4 (4) type: Const<4>
+//    . VariableTensorExpr type: Bits<2><3><4>
+//    . : VariableTensorExpr type: Bits<3><4>
+//    . : ' CastExpr type: Bits<4>
+//    . : ' | IntegerLiteral literal: 5 (5) type: Const<5>
+//    ConstantDefinition name: "signed" evaluatedValue: -10
+//    . TypeLiteral type: SInt<2><3>
+//    . : Identifier name: "SInt" type: null
+//    . : IntegerLiteral literal: 2 (2) type: Const<2>
+//    . : IntegerLiteral literal: 3 (3) type: Const<3>
+//    . VariableTensorExpr type: SInt<2><3>
+//    . : CastExpr type: SInt<3>
+//    . : ' UnaryExpr operator: UnOp - type: Const<-2>
+//    . : ' | IntegerLiteral literal: 2 (2) type: Const<2>
+//    ConstantDefinition name: "single" evaluatedValue: 9
+//    . TypeLiteral type: Bits<1><4>
+//    . : Identifier name: "Bits" type: null
+//    . : IntegerLiteral literal: 1 (1) type: Const<1>
+//    . : IntegerLiteral literal: 4 (4) type: Const<4>
+//    . VariableTensorExpr type: Bits<1><4>
+//    . : CastExpr type: Bits<4>
+//    . : ' IntegerLiteral literal: 9 (9) type: Const<9>
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests
