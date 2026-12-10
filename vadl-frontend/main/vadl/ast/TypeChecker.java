@@ -3585,7 +3585,7 @@ public class TypeChecker implements AstVisitor<Void>, GroupVisitor<Void> {
       return null;
     }
 
-    var innerExpectedType = this.expectedType == null ? null : switch(this.expectedType){
+    var innerExpectedType = this.expectedType == null ? null : switch (this.expectedType) {
       case StringType stringType -> Type.string();
       case TensorType tensorType -> {
         if (tensorType.outerMostDimension() != expr.expressions.size()) {
