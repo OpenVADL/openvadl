@@ -12,6 +12,8 @@
 #include <sstream>
 #include <bitset>
 #include <iomanip>
+#include <vadl-builtins.h>
+#include <vadl-builtins.hpp>
 
 #define DEBUG_TYPE "[(${namespace})]InstPrinter"
 
@@ -74,6 +76,26 @@ int64_t signExtendBitset(const std::bitset<N>& bits) {
     return value;
 }
 
+std::string udec(int64_t value, int8_t width) {
+  return AsmUtils::formatImm(value, 10);
+}
+
+std::string sdec(int64_t value, int8_t width) {
+  return AsmUtils::formatImm(value, 10, width);
+}
+
+std::string binary(int64_t value, int8_t width) {
+  return AsmUtils::formatImm(value, 2);
+}
+
+std::string octal(int64_t value, int8_t width) {
+  return AsmUtils::formatImm(value, 8);
+}
+
+std::string hex(int64_t value, int8_t width) {
+  return AsmUtils::formatImm(value, 16);
+}
+
 [#th:block th:each="register : ${systemRegisters}" ]
 void [(${namespace})]InstPrinter::print[(${register.name})]SystemRegister
             ( const MCInst *MI
@@ -87,6 +109,10 @@ void [(${namespace})]InstPrinter::print[(${register.name})]SystemRegister
     std::string s = ss.str();
     O << s;
 }
+[/th:block]
+
+[#th:block th:each="function : ${calledFunctions}" ]
+[(${function})]
 [/th:block]
 
 std::string [(${namespace})]InstPrinter::instToString(const MCInst *MI, uint64_t Address) const

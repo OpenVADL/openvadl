@@ -521,9 +521,9 @@ public class AssemblyInstructionPrinterImmediateHandler
     AssemblyInstructionPrinterImmediateHandlerDispatcher.dispatch(this, (CNodeContext) ctx,
         argument);
     if (isSigned && argument.type() instanceof DataType dataType && dataType.bitWidth() < 64) {
-      ctx.wr(", %d, &MAI, %d)", radix, dataType.bitWidth());
+      ctx.wr(", %d, %d)", radix, dataType.bitWidth());
     } else {
-      ctx.wr(", %d, &MAI)", radix);
+      ctx.wr(", %d)", radix);
     }
   }
 
@@ -639,13 +639,5 @@ public class AssemblyInstructionPrinterImmediateHandler
     }
 
     return Optional.empty();
-  }
-
-  public CNodeContext ctx() {
-    return ctx;
-  }
-
-  public StringBuilder builder() {
-    return builder;
   }
 }

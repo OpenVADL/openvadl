@@ -140,10 +140,10 @@ std::string AsmUtils::formatImm(MCOperand Op, uint8_t Radix, const MCAsmInfo *MA
       // If a reg operand is used as immediate, the expected value is always index,
       // so we need to unwrap the regNo.
       int64_t value = getRegIndexFromRegNo(Op.getReg());
-      return formatImm(value, Radix, MAI);
+      return formatImm(value, Radix);
     } else {
       int64_t value = Op.getImm();
-      return formatImm(value, Radix, MAI);
+      return formatImm(value, Radix);
     }
 }
 
@@ -158,18 +158,18 @@ std::string AsmUtils::formatImm(MCOperand Op, uint8_t Radix, const MCAsmInfo *MA
     {
         return formatExpr(Op.getExpr(), Radix, MAI);
     } else if(Op.isReg()) {
-      return formatImm(getRegIndexFromRegNo(Op.getReg()), Radix, MAI, SignedWidth);
+      return formatImm(getRegIndexFromRegNo(Op.getReg()), Radix, SignedWidth);
     } else {
-      return formatImm(Op.getImm(), Radix, MAI, SignedWidth);
+      return formatImm(Op.getImm(), Radix, SignedWidth);
     }
 }
 
-std::string AsmUtils::formatImm(int64_t Value, uint8_t Radix, const MCAsmInfo *MAI, unsigned SignedWidth)
+std::string AsmUtils::formatImm(int64_t Value, uint8_t Radix, unsigned SignedWidth)
 {
-    return formatImm(VADL_sextract(Value, SignedWidth), Radix, MAI);
+    return formatImm(VADL_sextract(Value, SignedWidth), Radix);
 }
 
-std::string AsmUtils::formatImm(int64_t Value, uint8_t Radix, const MCAsmInfo *MAI)
+std::string AsmUtils::formatImm(int64_t Value, uint8_t Radix)
 {
     std::stringstream stream;
     switch(Radix)
@@ -207,8 +207,8 @@ std::string AsmUtils::formatExpr(const MCExpr *Expr, uint8_t Radix, const MCAsmI
     case MCExpr::Target:
         return cast<[(${namespace})]MCExpr>(Expr)->format(Radix, MAI);
     case MCExpr::Constant: {
-        auto Value = cast<MCConstantExpr>(*Expr).getValue();
-        return formatImm(Value, Radix, MAI);
+        int64_t Value = cast<MCConstantExpr>(*Expr).getValue();
+        return formatImm(Value, Radix);
     }
     case MCExpr::SymbolRef: {
         const MCSymbolRefExpr &SRE = cast<MCSymbolRefExpr>(*Expr);
@@ -220,11 +220,13 @@ std::string AsmUtils::formatExpr(const MCExpr *Expr, uint8_t Radix, const MCAsmI
             O << '(';
             Sym.print(O, MAI);
             O << ')';
-        } else
+        } else {
             Sym.print(O, MAI);
+          }
 
-        if(SRE.getKind() != MCSymbolRefExpr::VK_None)
-        O << SRE.getKind();
+        if(SRE.getKind() != MCSymbolRefExpr::VK_None) {
+          O << SRE.getKind();
+        }
 
 
         return O.str();
@@ -262,7 +264,7 @@ std::string AsmUtils::formatExpr(const MCExpr *Expr, uint8_t Radix, const MCAsmI
         // Print "X-42" instead of "X+-42".
         if (const MCConstantExpr *RHSC = dyn_cast<MCConstantExpr>(BE.getRHS())) {
             if (RHSC->getValue() < 0) {
-                O << formatImm(RHSC->getValue(), Radix, MAI);
+                O << formatImm(RHSC->getValue(), Radix);
                 return O.str();
             }
         }

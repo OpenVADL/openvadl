@@ -483,6 +483,7 @@ public interface CDefaultMixins {
         if (!first) {
           ctx.wr(", ");
         }
+        first = false;
         ctx.gen(arg);
       }
       ctx.wr(")");
