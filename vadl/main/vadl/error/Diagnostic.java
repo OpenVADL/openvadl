@@ -16,13 +16,11 @@
 
 package vadl.error;
 
-import com.google.common.collect.Streams;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.Contract;
-import vadl.utils.Pair;
 import vadl.utils.SourceLocation;
 import vadl.utils.WithLocation;
 
@@ -128,16 +126,23 @@ public class Diagnostic extends RuntimeException {
    * {@link Diagnostic#error(String, WithLocation)} and
    * {@link Diagnostic#warning(String, WithLocation)}
    * builders.
+   *
+   * @param level           of the diagnostic.
+   * @param reason          for the diagnostic.
+   * @param primaryLocation where the diagnostic occurred. If it is the result of a macro
+   *                        expansion, the expansion trace is extracted and stored in
+   *                        {@link #macroTraces}, while only the direct location is kept.
    */
-  public Diagnostic(Level level, String reason, MultiLocation multiLocation,
-                    List<Message> messages) {
+  public Diagnostic(Level level, String reason, SourceLocation primaryLocation) {
     this.level = level;
     this.reason = reason;
-    this.multiLocation = multiLocation;
-    this.messages = messages;
+    this.multiLocation = new MultiLocation(
+        new LabeledLocation(primaryLocation.innermostDirectLocation(), new ArrayList<>()),
+        new ArrayList<>());
+    this.messages = new ArrayList<>();
     this.macroTraces = new ArrayList<>();
 
-    var initialTrace = multiLocation.primaryLocation.location.fullExpandedFromStack().reversed();
+    var initialTrace = primaryLocation.fullExpandedFromStack().reversed();
     initialTrace.removeLast();
     if (!initialTrace.isEmpty()) {
       this.macroTraces.add(initialTrace);
@@ -269,7 +274,7 @@ public class Diagnostic extends RuntimeException {
   public boolean equalsIgnoringMacroTraces(Diagnostic other) {
     return this.level == other.level
         && this.reason.equals(other.reason)
-        && this.multiLocation.equalsIgnoringExpandedFrom(other.multiLocation)
+        && this.multiLocation.equals(other.multiLocation)
         && this.messages.equals(other.messages);
   }
 
@@ -284,7 +289,8 @@ public class Diagnostic extends RuntimeException {
 
     Diagnostic that = (Diagnostic) o;
     return level == that.level && reason.equals(that.reason)
-        && multiLocation.equals(that.multiLocation) && messages.equals(that.messages);
+        && multiLocation.equals(that.multiLocation) && messages.equals(that.messages)
+        && macroTraces.equals(that.macroTraces);
   }
 
   @Override
@@ -293,6 +299,7 @@ public class Diagnostic extends RuntimeException {
     result = 31 * result + reason.hashCode();
     result = 31 * result + multiLocation.hashCode();
     result = 31 * result + messages.hashCode();
+    result = 31 * result + macroTraces.hashCode();
     return result;
   }
 
@@ -318,6 +325,16 @@ public class Diagnostic extends RuntimeException {
      * @return the found or created labled locaiton.
      */
     public LabeledLocation getOrInsert(SourceLocation location) {
+      return getOrInsert(location.innermostDirectLocation());
+    }
+
+    /**
+     * Finds the labeled location of a direct location or inserts it.
+     *
+     * @param location to find or insert.
+     * @return the found or created labled locaiton.
+     */
+    public LabeledLocation getOrInsert(SourceLocation.DirectLocation location) {
       if (location.equals(primaryLocation.location)) {
         return primaryLocation;
       }
@@ -333,43 +350,18 @@ public class Diagnostic extends RuntimeException {
       secondaryLocations.add(labeledLocation);
       return labeledLocation;
     }
-
-    /**
-     * Checks if two multilocations are equal ignoring the expandedFrom stack.
-     *
-     * @param other to compare to.
-     * @return true if the multilocations are equal, false otherwise.
-     */
-    public boolean equalsIgnoringExpandedFrom(MultiLocation other) {
-      if (this.secondaryLocations.size() != other.secondaryLocations.size()) {
-        return false;
-      }
-
-      return this.primaryLocation.equalsIgnoringExpandedFrom(other.primaryLocation)
-          && Streams.zip(this.secondaryLocations.stream(), other.secondaryLocations.stream(),
-              (a, b) -> Pair.of(a, b))
-          .allMatch(pair -> pair.left().equalsIgnoringExpandedFrom(pair.right()));
-    }
   }
 
   /**
    * A Location which is annotated with zero or more labels.
    *
+   * <p>The locations tracked here is always without the expansion information as this is already
+   * stored in the diagnostic in {@link Diagnostic#macroTraces}.
+   *
    * @param location to be annotated
    * @param labels   to annotate
    */
-  public record LabeledLocation(SourceLocation location, List<Message> labels) {
-
-    /**
-     * Checks if two locations are equal ignoring the expandedFrom stack.
-     *
-     * @param other to compare to.
-     * @return true if the locations are equal, false otherwise.
-     */
-    public boolean equalsIgnoringExpandedFrom(LabeledLocation other) {
-      return this.location.equalsIgnoringExpandedFrom(other.location)
-          && this.labels.equals(other.labels);
-    }
+  public record LabeledLocation(SourceLocation.DirectLocation location, List<Message> labels) {
   }
 
   /**

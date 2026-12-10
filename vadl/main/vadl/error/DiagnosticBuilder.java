@@ -42,14 +42,7 @@ public class DiagnosticBuilder extends Throwable {
    * @param location for the diagnostic.
    */
   DiagnosticBuilder(Diagnostic.Level level, String reason, SourceLocation location) {
-    this.diagnostic = new Diagnostic(
-        level,
-        reason,
-        new Diagnostic.MultiLocation(
-            new Diagnostic.LabeledLocation(location, new ArrayList<>()), new ArrayList<>()
-        ),
-        new ArrayList<>()
-    );
+    this.diagnostic = new Diagnostic(level, reason, location);
   }
 
   private void locationLabel(SourceLocation location, Diagnostic.Message message) {
