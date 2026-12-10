@@ -1,6 +1,6 @@
 // INCLUDE-AST-DUMP
 
-constant a = (-3 as SInt<8>, 8, -9)  as SInt<3><8>
+constant a = (-3, 8, -9) as SInt<3><8>
 constant b = a(0)
 constant c = a(1)
 constant d = a(2)
@@ -19,9 +19,6 @@ constant d = a(2)
 //    . : ' CastExpr type: SInt<8>
 //    . : ' | UnaryExpr operator: UnOp - type: Const<-3>
 //    . : ' | . IntegerLiteral literal: 3 (3) type: Const<3>
-//    . : ' | TypeLiteral type: SInt<8>
-//    . : ' | . Identifier name: "SInt" type: null
-//    . : ' | . IntegerLiteral literal: 8 (8) type: Const<8>
 //    . : ' CastExpr type: SInt<8>
 //    . : ' | IntegerLiteral literal: 8 (8) type: Const<8>
 //    . : ' CastExpr type: SInt<8>
