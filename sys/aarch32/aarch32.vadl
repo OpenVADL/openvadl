@@ -1303,48 +1303,6 @@ instruction set architecture AArch32v6 = {
     assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', printSysReg(a_s_psr), ',', register(rn))
     }
 
-//  format SpecialRegMovFormat : Word = // special register move format
-//    { cond     [31..28]               // condition
-//    , op       [27..23,21,20]         // opcode
-//    , a_s_psr  [22]                   // (A/S)PSR register
-//    , m_mask   [8,19..16]             // mask / banked sysreg
-//    , rd       [15..12]               // destination register
-//    , op1      [11..9,7..4]           // opcode
-//    , rn       [3..0]                 // zeroes
-//    }
-//
-//  enumeration SysReg : Bits<1> =      // system register numbers
-//    { APSR                            // APSR register number
-//    , SPSR                            // SPSR register number
-//    }
-//
-//  function printSysReg (rn: Bits<1>) -> String =
-//    if rn = SysReg::APSR then "apsr" else "spsr"
-//
-//  model ReadSpecialRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-//    [undefined when : rd = 15]  //  || m_mask(3..0) = 0b0000
-//    instruction AsId ($i.id, $c.condId) : SpecialRegMovFormat =
-//      R(rd) := (APSR_N, APSR_Z, APSR_C, APSR_V, APSR_Q, APSR(26..0))
-//    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'000, a_s_psr = $i.opcode, m_mask = 0b0'1111, op1 = 0b000'0000, rn = 0b0000}
-//    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', printSysReg(a_s_psr))
-//    }
-//
-//  model WriteSpecialRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-//    [undefined when : rn = 15]  //  || m_mask(3..0) = 0b0000
-//    instruction AsId ($i.id, $c.condId) : SpecialRegMovFormat =
-//      let Reg = R(rn) in {
-//        APSR_N := Reg(31)
-//        APSR_Z := Reg(30)
-//        APSR_C := Reg(29)
-//        APSR_V := Reg(28)
-//        APSR_Q := Reg(27)
-//        // if m_mask(2) then APSR.GE := Reg(19..16)
-//        }
-//    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'010, a_s_psr = $i.opcode, m_mask = 0b0'1000, op1 = 0b000'0000, rd = 0b1111}
-//    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', printSysReg(a_s_psr), ',', register(rn))
-//    }
-
-
 // instruction enriching models ************************************************
 
   model CondInstrNFlags (instrModel : CondInstrFlagsModel, i : InstrRec, f : FlagRec) : IsaDefs = {
