@@ -651,10 +651,14 @@ elements. A single annotation is described in the #annotation production rule.
   encodingEntry<out IsEncs enc>        (. enc = null; .)
   = IF (la.kind == _NONE)
     NONE
-  | macroReplacement<out Node node, BasicSyntaxType.ENCS>    (. enc = (IsEncs) node; .)
-  | identifierOrPlaceholder<out IdentifierOrPlaceholder id>
-    SYM_EQ
-    expression<out Expr expr, BIN_OPS> (. enc = new EncodingDefinition.EncodingField(id, expr); .)
+  | (
+      // An Id replacement names one field. An Encs replacement supplies entries by itself.
+      IF (isIdentifierToken(la) || isMacroReplacementOfType(this, BasicSyntaxType.ID))
+      identifierOrPlaceholder<out IdentifierOrPlaceholder id>
+      SYM_EQ
+      expression<out Expr expr, BIN_OPS>                      (. enc = new EncodingDefinition.EncodingField(id, expr); .)
+    | macroReplacement<out Node node, BasicSyntaxType.ENCS>    (. enc = (IsEncs) node; .)
+    )
   .
 
   assemblyDefinition<out AssemblyDefinition def>                        (. List<IdentifierOrPlaceholder> ids = new ArrayList<>(); var startLocation = nextTokenLoc(); .)
@@ -2054,24 +2058,15 @@ A micro architecture definition (#microArchitectureDefinition) is shown in line 
     )
   .
 
-  // The forall fold action can be a identifier, identifierPath or Operator.
-  // Unfortunatley because of LL1 conflicts we need to reimplement them again so that macros work.
+  // Prefer the operator interpretation of `in`, which is also an identifier keyword.
   foldAction<out Node node>                                 (. node = null; .)
-  = binaryOperator<out Operator op>                         (. node = new BinOp(op, lastTokenLoc()); .)
-  |
-  (
-    ( identifier<out Identifier id>                                     (. node = id; .)
-                                                                        (. // TODO, is there a solution instead of null?
-                                                                        .)
-    | macroReplacement<out Node replacement, null>                      (. node = castBinOpOrId(this, replacement); .)
-    )                                                                   (. var parts = new ArrayList<IdentifierOrPlaceholder>(); .)
-    { IF ((la.kind == _SYM_NAMESPACE && isIdType(node.syntaxType()) ))  (. if (parts.isEmpty()) {parts.add((IdentifierOrPlaceholder) node);}.)
-       SYM_NAMESPACE
-       ( identifier<out Identifier id2>                                 (. parts.add(id2); .)
-       | macroReplacement<out Node replacement, BasicSyntaxType.ID>     (. parts.add((IdentifierOrPlaceholder) replacement); .)
-       )
-    }                                                                   (. if (parts.size() > 1)  { node = new IdentifierPath(parts); } .)
-  )
+  = IF (BIN_OPS[la.kind])
+    binaryOperator<out Operator op>                        (. node = new BinOp(op, lastTokenLoc()); .)
+  | (
+      IF (isIdentifierToken(la) || isMacroReplacementOfType(this, BasicSyntaxType.ID))
+      identifierPath<out IsId path>                        (. node = (Node) path; .)
+    | macroReplacement<out Node replacement, null>         (. node = castBinOpOrId(this, replacement); .)
+    )
   .
 
   // -- PRIMITIVES ---------------------------------------------------------------------------------------------------
