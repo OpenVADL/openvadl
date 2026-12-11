@@ -20,6 +20,7 @@ import static java.util.Objects.requireNonNull;
 import static vadl.ast.ParserUtils.incrementFollowupErrors;
 import static vadl.ast.ParserUtils.isDefType;
 import static vadl.ast.ParserUtils.isExprType;
+import static vadl.ast.ParserUtils.isIdType;
 import static vadl.ast.ParserUtils.isStmtType;
 import static vadl.error.Diagnostic.ensure;
 import static vadl.error.Diagnostic.error;
@@ -314,8 +315,7 @@ class MacroUtils {
 
   /**
    * Pre-parses the next few tokens to determine the type of the following placeholder / macro.
-   * Before: parser must be in a state where the lookahead token is the "$" symbol.
-   * After: parser is in the same state as before.
+   * Leaves the parser at the same token.
    */
   static boolean isMacroReplacementOfType(Parser parser, BasicSyntaxType syntaxType) {
     if (parser.la.kind == Parser._AS_ID) {
@@ -337,7 +337,7 @@ class MacroUtils {
     var foundMacro = parser.macroTable.getModel(token.val);
     if (foundMacro != null) {
       parser.scanner.ResetPeek();
-      if (nextToken.kind == Parser._SYM_PAREN_OPEN) {
+      if (nextToken.kind == Parser._SYM_PAREN_OPEN || foundMacro.params.isEmpty()) {
         return foundMacro.returnType.isSubTypeOf(syntaxType);
       } else {
         return false;
@@ -353,7 +353,7 @@ class MacroUtils {
         nextToken = parser.scanner.Peek();
         paramType = recordType.findEntry(token.val);
       } else if (paramType instanceof ProjectionType projectionType
-          && nextToken.kind == Parser._SYM_PAREN_OPEN) {
+          && (nextToken.kind == Parser._SYM_PAREN_OPEN || projectionType.arguments.isEmpty())) {
         parser.scanner.ResetPeek();
         return projectionType.resultType.isSubTypeOf(syntaxType);
       } else {
@@ -396,9 +396,12 @@ class MacroUtils {
    * @return The node if it's IsBinOp or IsId, otherwise null with an error reported
    */
   @Nullable
-  static Node castBinOpOrId(Parser parser, Node node) {
-    if (node.syntaxType().isSubTypeOf(BasicSyntaxType.BIN_OP) || node.syntaxType()
-        .isSubTypeOf(BasicSyntaxType.STR)) {
+  static Node castBinOpOrId(Parser parser, @Nullable Node node) {
+    if (node == null) {
+      return null;
+    }
+
+    if (node.syntaxType().isSubTypeOf(BasicSyntaxType.BIN_OP) || isIdType(node.syntaxType())) {
       return node;
     }
 

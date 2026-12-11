@@ -54,9 +54,11 @@ tasks.withType<Checkstyle>().configureEach {
 tasks.register<GenerateCocoParserTask>("generateCocoParser") {
     group = "build"
     inputFiles.from("main/vadl/ast/vadl.ATG")
-    parserFrame.set(project.file("main/vadl/ast/Parser.frame"))
+    // Coco/R loads both frames from the grammar directory.
+    inputs.files("main/vadl/ast/Parser.frame", "main/vadl/ast/Scanner.frame")
     outputDir.set(outputDir.get().dir("vadl/ast"))
     cocoJar.set(rootProject.file("vadl/libs/Coco.jar"))
+    failOnWarnings.set(project.hasProperty("FailOnWarnings"))
 }
 
 tasks.withType<Test>().configureEach {
