@@ -458,17 +458,16 @@ instruction set architecture AArch32v6 = {
     , imm5asr  = if imm5 = 0 then 32 else imm5 as Bits<6>
     }
 
-  model SaturateSBaseInstr (c : CondRec, i : InstrRec, ext: Id, op1: Lit, sft: Ex, flag: Ex, encs: Encs, asms: Ex) : IsaDefs = {
+  model SaturateSBaseInstr (c : CondRec, i : InstrRec, ext: Id, op1: Lit, sft: Ex, encs: Encs, asms: Ex) : IsaDefs = {
     [undefined when : rd = 15 || rn = 15]
     instruction AsId ($i.id, $c.condStr, $ext) : SaturateFormat =
       if ($c.condEx) then
-        let val      = $sft in
-        let bound    = 1 as Word << satimm in
-        let maxVal   = ( bound - 1) as SInt in
-        let minVal   = (~bound + 1) as SInt in
-        let overflow = $flag in
-        let satPos   = if overflow then R(rn) as SInt >= 0 else val > maxVal in
-        let satNeg   = if overflow then R(rn) as SInt <  0 else val < minVal in
+        let val    = $sft in
+        let bound  = 1 as Word << satimm in
+        let maxVal = ( bound - 1) as SInt in
+        let minVal = (~bound + 1) as SInt in
+        let satPos = val > maxVal in
+        let satNeg = val < minVal in
         let result =
           if satPos then maxVal
           else if satNeg then minVal
@@ -481,21 +480,20 @@ instruction set architecture AArch32v6 = {
     }
 
   model SaturateSInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $SaturateSBaseInstr ($c ; $i ; zero ; 0b0001 ; R(rn) as SInt                                  ; false ; imm5 = 0 ; "")
-    $SaturateSBaseInstr ($c ; $i ; lsl  ; 0b0001 ; R(rn) as SInt << imm5 ;         (val >> imm5) != R(rn) ; none     ; (',LSL #', udec(imm5)))
-    $SaturateSBaseInstr ($c ; $i ; asr  ; 0b0101 ; R(rn) as SInt >> if imm5 = 0 then 31 else imm5 ; false ; none     ; (',ASR #', udec(imm5asr)))
+    $SaturateSBaseInstr ($c ; $i ; zero ; 0b0001 ; R(rn) as SInt                                  ; imm5 = 0 ; "")
+    $SaturateSBaseInstr ($c ; $i ; lsl  ; 0b0001 ; R(rn) as SInt << imm5                          ; none     ; (',LSL #', udec(imm5)))
+    $SaturateSBaseInstr ($c ; $i ; asr  ; 0b0101 ; R(rn) as SInt >> if imm5 = 0 then 31 else imm5 ; none     ; (',ASR #', udec(imm5asr)))
     }
  
-  model SaturateUBaseInstr (c : CondRec, i : InstrRec, ext: Id, op1: Lit, sft: Ex, flag: Ex, encs: Encs, asms: Ex) : IsaDefs = {
+  model SaturateUBaseInstr (c : CondRec, i : InstrRec, ext: Id, op1: Lit, sft: Ex, encs: Encs, asms: Ex) : IsaDefs = {
     [undefined when : rd = 15 || rn = 15]
     instruction AsId ($i.id, $c.condStr, $ext) : SaturateFormat =
       if ($c.condEx) then
-        let val      = $sft in
-        let maxVal   = ((1 as Word << satimm) - 1) as SInt in
-        let overflow = $flag in
-        let satPos   = if overflow then R(rn) as SInt >= 0 else val > maxVal in
-        let satNeg   = if overflow then R(rn) as SInt <  0 else val < 0 in
-        let result   =
+        let val    = $sft in
+        let maxVal = ((1 as Word << satimm) - 1) as SInt in
+        let satPos = val > maxVal in
+        let satNeg = val < 0 in
+        let result =
           if satPos then maxVal
           else if satNeg then 0
           else val in {
@@ -507,11 +505,11 @@ instruction set architecture AArch32v6 = {
     }
 
   model SaturateUInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $SaturateUBaseInstr ($c ; $i ; zero ; 0b1001 ; R(rn) as SInt                                  ; false ; imm5 = 0 ; "")
-    $SaturateUBaseInstr ($c ; $i ; lsl  ; 0b1001 ; R(rn) as SInt<< imm5 ;  (val as SInt >> imm5) != R(rn) ; none     ; (',LSL #', udec(imm5)))
-    $SaturateUBaseInstr ($c ; $i ; asr  ; 0b1101 ; R(rn) as SInt >> if imm5 = 0 then 31 else imm5 ; false ; none     ; (',ASR #', udec(imm5asr)))
+    $SaturateUBaseInstr ($c ; $i ; zero ; 0b1001 ; R(rn) as SInt                                  ; imm5 = 0 ; "")
+    $SaturateUBaseInstr ($c ; $i ; lsl  ; 0b1001 ; R(rn) as SInt << imm5                          ; none     ; (',LSL #', udec(imm5)))
+    $SaturateUBaseInstr ($c ; $i ; asr  ; 0b1101 ; R(rn) as SInt >> if imm5 = 0 then 31 else imm5 ; none     ; (',ASR #', udec(imm5asr)))
     }
- 
+
 
 // vector models ***************************************************************
 
@@ -525,13 +523,12 @@ instruction set architecture AArch32v6 = {
     , rm       [3..0]                 // 2nd source register
     }
 
-
   model SSatAdds () : Ex = { VADL::ssatadds(R(rm), Rrn)}
   model SSatSubs () : Ex = { VADL::ssatsubs(R(rm), Rrn)}
-  model SatX     (oph: Id, opl: Id) : Ex = {(VADL::$oph(R(rm)(31..16), R(rn)(15..0)), VADL::$opl(R(rm)(15..0), R(rn)(31..16)))}
-  model Sat16    (op: Id) : Ex = {(VADL::$op(R(rm)(31..16), R(rn)(31..16)), VADL::$op(R(rm)(15.. 0), R(rn)(15.. 0)))}
-  model Sat8     (op: Id) : Ex = {(VADL::$op(R(rm)(31..24), R(rn)(31..24)), VADL::$op(R(rm)(23..16), R(rn)(23..16)),
-                                   VADL::$op(R(rm)(15.. 8), R(rn)(15.. 8)), VADL::$op(R(rm)( 7.. 0), R(rn)( 7.. 0)))}
+  model SatX     (oph: Id, opl: Id) : Ex = {(VADL::$oph(R(rn)(31..16), R(rm)(15..0)), VADL::$opl(R(rn)(15..0), R(rm)(31..16)))}
+  model Sat16    (op: Id) : Ex = {(VADL::$op(R(rn)(31..16), R(rm)(31..16)), VADL::$op(R(rn)(15.. 0), R(rm)(15.. 0)))}
+  model Sat8     (op: Id) : Ex = {(VADL::$op(R(rn)(31..24), R(rm)(31..24)), VADL::$op(R(rn)(23..16), R(rm)(23..16)),
+                                   VADL::$op(R(rn)(15.. 8), R(rm)(15.. 8)), VADL::$op(R(rn)( 7.. 0), R(rm)( 7.. 0)))}
   model SSatASX  () : Ex = {$SatX(ssatadd; ssatsub)}
   model SSatSAX  () : Ex = {$SatX(ssatsub; ssatadd)}
   model USatASX  () : Ex = {$SatX(usatadd; usatsub)}
@@ -555,7 +552,7 @@ instruction set architecture AArch32v6 = {
           APSR_Q := APSR_Q || flags.overflow
         }
     encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b000, op12 = $i.opcode, ones = 0b0000}
-    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rm), ',', register(rn))
     }
 
   model SaturatedDoubleInstr (c : CondRec, i : InstrRec) : IsaDefs = {
@@ -568,7 +565,7 @@ instruction set architecture AArch32v6 = {
           APSR_Q := APSR_Q || flags.overflow || flagd.overflow
         }
     encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b000, op12 = $i.opcode, ones = 0b0000}
-    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rm), ',', register(rn))
     }
 
   model SaturatedInstr (c : CondRec, i : InstrRec) : IsaDefs = {
@@ -762,8 +759,10 @@ instruction set architecture AArch32v6 = {
   model SMULbt()  : Ex = {R(rn)(15.. 0) as SInt *# R(rm)(31..16) as SInt}
   model SMULtb()  : Ex = {R(rn)(31..16) as SInt *# R(rm)(15.. 0) as SInt}
   model SMULtt()  : Ex = {R(rn)(31..16) as SInt *# R(rm)(31..16) as SInt}
-  model SMULwb()  : Ex = {let res = (R(rn) as SInt *# R(rm)(15.. 0) as SIntW) in res(47..16)}
-  model SMULwt()  : Ex = {let res = (R(rn) as SInt *# R(rm)(31..16) as SIntW) in res(47..16)}
+//  model SMULwb()  : Ex = {let res = (R(rn) as SInt *# R(rm)(15.. 0) as SIntW) in res(47..16)}
+//  model SMULwt()  : Ex = {let res = (R(rn) as SInt *# R(rm)(31..16) as SIntW) in res(47..16)}
+  model SMULwb()  : Ex = {let res = (R(rn) as SInt *# R(rm)(15.. 0) as SIntW) in (res >> 16) as SIntW}
+  model SMULwt()  : Ex = {let res = (R(rn) as SInt *# R(rm)(31..16) as SIntW) in (res >> 16) as SIntW}
 
   model MultiplySMLAInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     [undefined when : rd = 15 || ra = 15 || rn = 15 || rm = 15]
@@ -1258,10 +1257,11 @@ instruction set architecture AArch32v6 = {
     { cond     [31..28]               // condition
     , op       [27..23,21,20]         // opcode
     , a_s_psr  [22]                   // (A/S)PSR register
-    , m_mask   [8,19..16]             // mask / banked sysreg
-    , rd       [15..12]               // destination register
+    , mask     [19..16]               // field mask (_f=8, _s=4, _x=2, _c=1)
+    , rd       [15..12]               // destination register (0b1111 for MSR)
     , op1      [11..9,7..4]           // opcode
-    , rn       [3..0]                 // zeroes
+    , b_bit    [8]                    // banked register bit (0 for standard MRS/MSR)
+    , rn       [3..0]                 // source register (0b0000 for MRS)
     }
 
   enumeration SysReg : Bits<1> =      // system register numbers
@@ -1273,27 +1273,76 @@ instruction set architecture AArch32v6 = {
     if rn = SysReg::APSR then "apsr" else "spsr"
 
   model ReadSpecialRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    [undefined when : rd = 15]  //  || m_mask(3..0) = 0b0000
+    [undefined when : rd = 15]
     instruction AsId ($i.id, $c.condId) : SpecialRegMovFormat =
-      R(rd) := (APSR_N, APSR_Z, APSR_C, APSR_V, APSR_Q, APSR(26..0))
-    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'000, a_s_psr = $i.opcode, m_mask = 0b0'1111, op1 = 0b000'0000, rn = 0b0000}
+      if ($c.condEx) then
+        R(rd) := (APSR_N, APSR_Z, APSR_C, APSR_V, APSR_Q, APSR(26..0))
+    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'000, a_s_psr = $i.opcode, mask = 0b1111, op1 = 0b000'0000, b_bit = 0, rn = 0b0000}
     assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', printSysReg(a_s_psr))
     }
 
   model WriteSpecialRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    [undefined when : rn = 15]  //  || m_mask(3..0) = 0b0000
+    // In user mode, mask = 0b1000 (_nzcvq), 0b0100 (_g), and 0b1100 (_nzcvqg) are valid; mask = 0b0000 is UNPREDICTABLE
+    [undefined when : rn = 15 || mask = 0b0000]
     instruction AsId ($i.id, $c.condId) : SpecialRegMovFormat =
-      let Reg = R(rn) in {
-        APSR_N := Reg(31)
-        APSR_Z := Reg(30)
-        APSR_C := Reg(29)
-        APSR_V := Reg(28)
-        APSR_Q := Reg(27)
-        // if m_mask(2) then APSR.GE := Reg(19..16)
+      if ($c.condEx) then
+        let Reg = R(rn) in {
+          // Mask bit 3 (bit 19 in word) -> '_f': N, Z, C, V, Q flags (bits 31..27)
+          if mask(3) then {
+            APSR_N := Reg(31)
+            APSR_Z := Reg(30)
+            APSR_C := Reg(29)
+            APSR_V := Reg(28)
+            APSR_Q := Reg(27)
+          }
+          // Mask bit 2 (bit 18 in word) -> '_s' / '_g': GE[3:0] flags (bits 19..16)
+          if mask(2) then
+            APSR.GE := Reg(19..16)
         }
-    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'010, a_s_psr = $i.opcode, m_mask = 0b0'1000, op1 = 0b000'0000, rd = 0b1111}
+    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'010, a_s_psr = $i.opcode, op1 = 0b000'0000, b_bit = 0, rd = 0b1111}
     assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', printSysReg(a_s_psr), ',', register(rn))
     }
+
+//  format SpecialRegMovFormat : Word = // special register move format
+//    { cond     [31..28]               // condition
+//    , op       [27..23,21,20]         // opcode
+//    , a_s_psr  [22]                   // (A/S)PSR register
+//    , m_mask   [8,19..16]             // mask / banked sysreg
+//    , rd       [15..12]               // destination register
+//    , op1      [11..9,7..4]           // opcode
+//    , rn       [3..0]                 // zeroes
+//    }
+//
+//  enumeration SysReg : Bits<1> =      // system register numbers
+//    { APSR                            // APSR register number
+//    , SPSR                            // SPSR register number
+//    }
+//
+//  function printSysReg (rn: Bits<1>) -> String =
+//    if rn = SysReg::APSR then "apsr" else "spsr"
+//
+//  model ReadSpecialRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+//    [undefined when : rd = 15]  //  || m_mask(3..0) = 0b0000
+//    instruction AsId ($i.id, $c.condId) : SpecialRegMovFormat =
+//      R(rd) := (APSR_N, APSR_Z, APSR_C, APSR_V, APSR_Q, APSR(26..0))
+//    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'000, a_s_psr = $i.opcode, m_mask = 0b0'1111, op1 = 0b000'0000, rn = 0b0000}
+//    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', printSysReg(a_s_psr))
+//    }
+//
+//  model WriteSpecialRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+//    [undefined when : rn = 15]  //  || m_mask(3..0) = 0b0000
+//    instruction AsId ($i.id, $c.condId) : SpecialRegMovFormat =
+//      let Reg = R(rn) in {
+//        APSR_N := Reg(31)
+//        APSR_Z := Reg(30)
+//        APSR_C := Reg(29)
+//        APSR_V := Reg(28)
+//        APSR_Q := Reg(27)
+//        // if m_mask(2) then APSR.GE := Reg(19..16)
+//        }
+//    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'010, a_s_psr = $i.opcode, m_mask = 0b0'1000, op1 = 0b000'0000, rd = 0b1111}
+//    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', printSysReg(a_s_psr), ',', register(rn))
+//    }
 
 
 // instruction enriching models ************************************************
