@@ -223,7 +223,9 @@ instruction set architecture AArch32v6 = {
     , imm5     [11..7]                // immediate shift amount
     , type     [6..4]                 // shift type (immediate only, lowest bit 0)
     , rm       [3..0]                 // 2nd source register possibly shifted
-    }
+    , imm5sft  = if imm5 = 0 then 31 else imm5
+    , imm5asr  = if imm5 = 0 then 32 else imm5 as Bits<6>
+  }
 
   format ArithShiftRegFormat : Word = // arithmetic register shifted by register format
     { cond     [31..28]               // condition
@@ -236,10 +238,6 @@ instruction set architecture AArch32v6 = {
     , type     [6..4]                 // shift type (register only, lowest bit 1)
     , rm       [3..0]                 // 2nd source register possibly shifted
     }
-
-  function revBits (bits: Word) -> Word = bits
-    ( 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15,
-     16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31)
 
   model AddS()   : Ex = {VADL::adds (R(rn),  operand2)}
   model AddC()   : Ex = {VADL::addc (R(rn),  operand2, APSR_C)}
@@ -256,8 +254,6 @@ instruction set architecture AArch32v6 = {
   model MovNSft(): Ex = {VADL::lsls (~operand2, 0)}
   model MakeImm(): Ex = {VADL::rors (base, rorcount)}
   model CntLZ()  : Ex = {VADL::clz  (R(rm))}
-  model RevByte(): Ex = {R(rm)(7..0,15..8,23..16,31..24)}
-  model RevBits(): Ex = {revBits(R(rm))}
   model Ident()  : Ex = {res}
   model Negate() : Ex = {(~(res))}
 
@@ -428,6 +424,22 @@ instruction set architecture AArch32v6 = {
     $ShiftedRegCarryInstr (ArithMovShiftBaseInstr ; $c ; $i ; $f)
     }
 
+  model PackBaseInstr (c : CondRec, i : InstrRec, idExt: Id, mnemExt: Str, sftOp: Ex, packTB: Ex, type: Lit, encs: Encs, asms: Ex) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
+    instruction AsId ($i.id, $mnemExt, $c.condStr, $idExt) : ArithShiftImmFormat =
+      if ($c.condEx) then
+        let operand2 = $sftOp in
+          R(rd) := $packTB
+    encoding AsId ($i.id, $mnemExt, $c.condStr, $idExt) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0, $encs, type = $type}
+    assembly AsId ($i.id, $mnemExt, $c.condStr, $idExt) = (AsStr($i.name, $mnemExt, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm), $asms)
+    }
+
+  model PackInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $PackBaseInstr ($c ; $i ; zero ; 'bt' ; R(rm)                    ; (operand2(31..16), R(rn)(15..0)) ; 0b001 ; imm5 = 0 ; ""                       )
+    $PackBaseInstr ($c ; $i ; lsl  ; 'bt' ; R(rm) << imm5            ; (operand2(31..16), R(rn)(15..0)) ; 0b001 ; none     ; (',LSL #', udec(imm5))   )
+    $PackBaseInstr ($c ; $i ; asr  ; 'tb' ; R(rm) as SInt >> imm5sft ; (R(rn)(31..16), operand2(15..0)) ; 0b101 ; none     ; (',ASR #', udec(imm5asr)))
+  }
+
   model CountLZInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     instruction AsId ($i.id, $c.condStr) : ArithShiftImmFormat =
       if ($c.condEx) then
@@ -436,11 +448,33 @@ instruction set architecture AArch32v6 = {
     assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rm))
     }
 
+
+// reverse models **************************************************************
+
+  format ReverseFormat : Word =       // reverse instruction format
+    { cond     [31..28]               // condition
+    , op       [27..23]               // opcode
+    , op1      [22,7..4]              // opcode second part
+    , ones     [21..16,11..8]         // opcode ones only
+    , rd       [15..12]               // destination register
+    , rm       [3..0]                 // source register
+    }
+
+  function revBits (bits: Word) -> Word = bits
+    ( 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15,
+     16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31)
+
+  model RevByte(): Ex = {R(rm)(7..0,15..8,23..16,31..24)}
+  model Rev16()  : Ex = {R(rm)(23..16,31..24,7..0,15..8)}
+  model RevSH()  : Ex = {R(rm)(7..0,15..8) as SIntW}
+  model RevBits(): Ex = {revBits(R(rm))}
+
   model ReverseInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    instruction AsId ($i.id, $c.condStr) : ArithShiftImmFormat =
+    [undefined when : rd = 15 || rm = 15]
+    instruction AsId ($i.id, $c.condStr) : ReverseFormat =
       if ($c.condEx) then
         R(rd) := $i.funct()
-    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 1, rn = 0b1111, imm5 = 0b11110, type = 0b011}
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b011'01, op1 = $i.opcode, ones = 0b11'1111'1111}
     assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rm))
     }
 
@@ -492,15 +526,15 @@ instruction set architecture AArch32v6 = {
     }
 
   model SaturateSInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1; zero ; 0b001 ; R(rn) as SInt            ; imm5 = 0 ; "")
-    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',LSL #', udec(imm5)))
-    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',ASR #', udec(imm5asr)))
+    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1 ; zero ; 0b001 ; R(rn) as SInt            ; imm5 = 0 ; "")
+    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1 ; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',LSL #', udec(imm5)))
+    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1 ; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',ASR #', udec(imm5asr)))
     }
  
   model SaturateUInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $SaturateBaseInstr ($c ; $i ; 0       ; satimm; zero ; 0b001 ; R(rn) as SInt            ; imm5 = 0 ; "")
-    $SaturateBaseInstr ($c ; $i ; 0       ; satimm; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',LSL #', udec(imm5)))
-    $SaturateBaseInstr ($c ; $i ; 0       ; satimm; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',ASR #', udec(imm5asr)))
+    $SaturateBaseInstr ($c ; $i ; 0       ; satimm  ; zero ; 0b001 ; R(rn) as SInt            ; imm5 = 0 ; "")
+    $SaturateBaseInstr ($c ; $i ; 0       ; satimm  ; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',LSL #', udec(imm5)))
+    $SaturateBaseInstr ($c ; $i ; 0       ; satimm  ; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',ASR #', udec(imm5asr)))
     }
 
   model Saturate16BaseInstr (c : CondRec, i : InstrRec, minVal: Ex, asmSat: Id) : IsaDefs = {
@@ -538,6 +572,7 @@ instruction set architecture AArch32v6 = {
   model SaturateU16Instr (c : CondRec, i : InstrRec) : IsaDefs = {
     $Saturate16BaseInstr ($c ; $i ; 0 ; satimm)
     }
+
 
 // vector models ***************************************************************
 
@@ -710,7 +745,6 @@ instruction set architecture AArch32v6 = {
   model VectorFlagUSub8Instr  (c : CondRec, i : InstrRec) : IsaDefs = { $VectorFlagInstr ($c ; $i ; $FlagUSub8 ) }
 
 
-
 // multiply models *************************************************************
 
   format MultiplyDivideFormat : Word =// multiply and divide format
@@ -769,6 +803,7 @@ instruction set architecture AArch32v6 = {
     assembly AsId ($i.id, $f.flagExt, $c.condStr) = (AsStr($i.name, $c.condStr, $f.flagExt), ' ', register(ra), ',', register(rd), ',', register(rn), ',', register(rm))
     }
 
+
 // multiply short / long *******************************************************
 
   format MultiplyShortLongFormat : Word = // multiply short / long format
@@ -778,8 +813,6 @@ instruction set architecture AArch32v6 = {
     , rd       [19..16]               // destination or high register
     , ra       [15..12]               // accumulator or low register or zeroes
     , rm       [11..8]                // 2nd source register
-//    , tbm      [6]                    // top / bottom selection for rm
-//    , tbn      [5]                    // top / bottom selection for rn
     , rn       [3..0]                 // 1st source register
     }
 
@@ -828,6 +861,38 @@ instruction set architecture AArch32v6 = {
         }
     encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
     assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(ra), ',', register(rd), ',', register(rn), ',', register(rm))
+    }
+
+
+// unsigned sum of absolute differences models *********************************
+
+  function absDiff8 (a : Byte, b : Byte) -> Word =
+    let ua = a as Word in
+    let ub = b as Word in
+      if ua >= ub then ua - ub else ub - ua
+
+  function sumAbsDiff8 (rnVal : Word, rmVal : Word) -> Word =
+    absDiff8(rnVal(31..24), rmVal(31..24)) +
+    absDiff8(rnVal(23..16), rmVal(23..16)) +
+    absDiff8(rnVal(15.. 8), rmVal(15.. 8)) +
+    absDiff8(rnVal( 7.. 0), rmVal( 7.. 0))
+
+  model USad8Instr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
+    instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
+      if ($c.condEx) then
+        R(rd) := sumAbsDiff8(R(rn), R(rm))
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0, ra = 0b1111}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+    }
+
+  model USada8Instr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
+    instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
+      if ($c.condEx) then
+        R(rd) := sumAbsDiff8(R(rn), R(rm)) + R(ra)
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm), ',', register(ra))
     }
 
 
@@ -1461,6 +1526,8 @@ instruction set architecture AArch32v6 = {
 //  $CondInstr            (MultiplySMLAInstr    ; (SMLAWT  ; "smlawt"  ; SMULwt    ; 0b000'1001'1100 ))
 //  $CondInstr            (MultiplySMULInstr    ; (SMULWB  ; "smulwb"  ; SMULwb    ; 0b000'1001'1010 ))
 //  $CondInstr            (MultiplySMULInstr    ; (SMULWT  ; "smulwt"  ; SMULwt    ; 0b000'1001'1110 ))
+  $CondInstr            (USad8Instr           ; (USAD8   ; "usad8"   ; None      ; 0b011'1100'0001 ))
+  $CondInstr            (USada8Instr          ; (USADA8  ; "usada8"  ; None      ; 0b011'1100'0001 ))
 
   $CondInstr            (SaturateSInstr       ; (SSAT    ; "ssat"    ; None      ; 0b011'0101    ))
   $CondInstr            (SaturateUInstr       ; (USAT    ; "usat"    ; None      ; 0b011'0111    ))
@@ -1515,9 +1582,11 @@ instruction set architecture AArch32v6 = {
   $CondInstr            (ExtendAddInstr       ; (UXTAH   ; "uxtah"   ; ExtAUH    ; 0b0110'1111))
   $CondInstr            (ExtendAddInstr       ; (UXTA16  ; "uxta16"  ; ExtAU16   ; 0b0110'1100))
 
+  $CondInstr            (PackInstr            ; (PKH     ; "pkh"     ; None      ; 0b011'0100 ))
   $CondInstr            (CountLZInstr         ; (CLZ     ; "clz"     ; CntLZ     ; 0b000'1011 ))
-  $CondInstr            (ReverseInstr         ; (REV     ; "rev"     ; RevByte   ; 0b011'0101 ))
-  $CondInstr            (ReverseInstr         ; (RBIT    ; "rbit"    ; RevBits   ; 0b011'0111 ))
+  $CondInstr            (ReverseInstr         ; (REV     ; "rev"     ; RevByte   ; 0b00'011   ))
+  $CondInstr            (ReverseInstr         ; (REV16   ; "rev16"   ; Rev16     ; 0b01'011   ))
+  $CondInstr            (ReverseInstr         ; (REVSH   ; "revsh"   ; RevSH     ; 0b11'011   ))
 
   $CondInstrTst4Flags   (ArithTestSftInstr    ; (CMP     ; "cmp"     ; SubSC     ; 0b000'1010 ))
   $CondInstrTst4Flags   (ArithTestSftInstr    ; (CMN     ; "cmn"     ; AddS      ; 0b000'1011 ))
@@ -1608,6 +1677,8 @@ instruction set architecture AArch32v7 extending AArch32v6  = {
 
   $CondInstr            (MovWInstr            ; (MOVW    ; "movw"    ; None      ; 0b0011'0000 ))
   $CondInstr            (MovTInstr            ; (MOVT    ; "movt"    ; None      ; 0b0011'0100 ))
+
+  $CondInstr            (ReverseInstr         ; (RBIT    ; "rbit"    ; RevBits   ; 0b10'011    ))
 
   $CondInstr            (MultiplySubInstr     ; (MLS     ; "mls"     ; MulSub    ; 0b000'0011  ))
 
