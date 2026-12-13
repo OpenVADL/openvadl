@@ -24,6 +24,7 @@ instruction set architecture AArch32v6 = {
   using Bits2    = Bits<2>            // size flags
   using Bits5    = Bits<5>            // size for shift/rotate amounts
   using Byte     = Bits<8>            // memory size
+  using Half     = Bits<16>           // 16 bit half word
   using Word     = Bits<Size>         // word size
   using SIntW    = SInt<Size>         // signed word size
   using Double   = Bits<Size*2>       // signed double word size
@@ -448,68 +449,95 @@ instruction set architecture AArch32v6 = {
 
   format SaturateFormat : Word =      // 32 bit saturation format
     { cond     [31..28]               // condition
-    , op       [27..23,21]            // opcode
-    , op1      [22,6..4]              // shift type (0 = LSL, 1 = ASR)
+    , op       [27..21]               // opcode
+    , op1      [6..4]                 // shift type (0 = LSL, 1 = ASR)
     , satimm   [20..16]               // saturation size
     , rd       [15..12]               // destination register
     , imm5     [11..7]                // immediate shift amount
-    , rn       [3..0]                 // 2nd source register possibly shifted
+    , rn       [3..0]                 // source register possibly shifted
     , satimm1  = satimm as Bits<6> + 1
+    , imm5sft  = if imm5 = 0 then 31 else imm5
     , imm5asr  = if imm5 = 0 then 32 else imm5 as Bits<6>
     }
 
-  model SaturateSBaseInstr (c : CondRec, i : InstrRec, ext: Id, op1: Lit, sft: Ex, encs: Encs, asms: Ex) : IsaDefs = {
-    [undefined when : rd = 15 || rn = 15]
-    instruction AsId ($i.id, $c.condStr, $ext) : SaturateFormat =
-      if ($c.condEx) then
-        let val    = $sft in
-        let bound  = 1 as Word << satimm in
-        let maxVal = ( bound - 1) as SInt in
-        let minVal = (~bound + 1) as SInt in
-        let satPos = val > maxVal in
-        let satNeg = val < minVal in
-        let result =
-          if satPos then maxVal
-          else if satNeg then minVal
-          else val in {
-            R(rd)  := result
-            APSR_Q := APSR_Q || satPos || satNeg
-            }
-    encoding AsId ($i.id, $c.condStr, $ext) = {cond = CondCode::$c.condId, op = $i.opcode, op1 = $op1, $encs}
-    assembly AsId ($i.id, $c.condStr, $ext) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',#', udec(satimm1), ',', register(rn), $asms)
+  format Saturate16Format : Word =    // 2*16 bit saturation format
+    { cond     [31..28]               // condition
+    , op       [27..20]               // opcode
+    , satimm   [19..16]               // saturation size
+    , rd       [15..12]               // destination register
+    , op1      [11..4]                // opcode second part
+    , rn       [3..0]                 // source register
+    , satimm1  = satimm as Bits<5> + 1
     }
 
-  model SaturateSInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $SaturateSBaseInstr ($c ; $i ; zero ; 0b0001 ; R(rn) as SInt                                  ; imm5 = 0 ; "")
-    $SaturateSBaseInstr ($c ; $i ; lsl  ; 0b0001 ; R(rn) as SInt << imm5                          ; none     ; (',LSL #', udec(imm5)))
-    $SaturateSBaseInstr ($c ; $i ; asr  ; 0b0101 ; R(rn) as SInt >> if imm5 = 0 then 31 else imm5 ; none     ; (',ASR #', udec(imm5asr)))
-    }
- 
-  model SaturateUBaseInstr (c : CondRec, i : InstrRec, ext: Id, op1: Lit, sft: Ex, encs: Encs, asms: Ex) : IsaDefs = {
+  model SaturateBaseInstr (c : CondRec, i : InstrRec, minVal: Ex, asmSat: Id, ext: Id, op1: Lit, sft: Ex, encs: Encs, asms: Ex) : IsaDefs = {
     [undefined when : rd = 15 || rn = 15]
     instruction AsId ($i.id, $c.condStr, $ext) : SaturateFormat =
       if ($c.condEx) then
         let val    = $sft in
         let maxVal = ((1 as Word << satimm) - 1) as SInt in
+        let minVal = $minVal in
         let satPos = val > maxVal in
-        let satNeg = val < 0 in
+        let satNeg = val < minVal in
         let result =
           if satPos then maxVal
-          else if satNeg then 0
-          else val in {
-            R(rd)  := result
-            APSR_Q := APSR_Q || satPos || satNeg
-            }
+          else if satNeg then minVal
+          else val
+        in {
+          R(rd)  := result
+          APSR_Q := APSR_Q || satPos || satNeg
+          }
     encoding AsId ($i.id, $c.condStr, $ext) = {cond = CondCode::$c.condId, op = $i.opcode, op1 = $op1, $encs}
-    assembly AsId ($i.id, $c.condStr, $ext) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',#', udec(satimm), ',', register(rn), $asms)
+    assembly AsId ($i.id, $c.condStr, $ext) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',#', udec($asmSat), ',', register(rn), $asms)
     }
 
+  model SaturateSInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1; zero ; 0b001 ; R(rn) as SInt            ; imm5 = 0 ; "")
+    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',LSL #', udec(imm5)))
+    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',ASR #', udec(imm5asr)))
+    }
+ 
   model SaturateUInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $SaturateUBaseInstr ($c ; $i ; zero ; 0b1001 ; R(rn) as SInt                                  ; imm5 = 0 ; "")
-    $SaturateUBaseInstr ($c ; $i ; lsl  ; 0b1001 ; R(rn) as SInt << imm5                          ; none     ; (',LSL #', udec(imm5)))
-    $SaturateUBaseInstr ($c ; $i ; asr  ; 0b1101 ; R(rn) as SInt >> if imm5 = 0 then 31 else imm5 ; none     ; (',ASR #', udec(imm5asr)))
+    $SaturateBaseInstr ($c ; $i ; 0       ; satimm; zero ; 0b001 ; R(rn) as SInt            ; imm5 = 0 ; "")
+    $SaturateBaseInstr ($c ; $i ; 0       ; satimm; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',LSL #', udec(imm5)))
+    $SaturateBaseInstr ($c ; $i ; 0       ; satimm; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',ASR #', udec(imm5asr)))
     }
 
+  model Saturate16BaseInstr (c : CondRec, i : InstrRec, minVal: Ex, asmSat: Id) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15]
+    instruction AsId ($i.id, $c.condStr) : Saturate16Format =
+      if ($c.condEx) then
+        let maxVal   = ((1 as Half << satimm) - 1) as SInt in
+        let minVal   = $minVal in
+        let valHi    = R(rn)(31..16) as SInt in
+        let valLo    = R(rn)(15.. 0) as SInt in
+        let satHiPos = valHi > maxVal in
+        let satHiNeg = valHi < minVal in
+        let satLoPos = valLo > maxVal in
+        let satLoNeg = valLo < minVal in
+        let resultHi =
+          if satHiPos then maxVal
+          else if satHiNeg then minVal
+          else valHi in
+        let resultLo =
+          if satLoPos then maxVal
+          else if satLoNeg then minVal
+          else valLo
+        in {
+          R(rd)  := (resultHi, resultLo)
+          APSR_Q := APSR_Q || satHiPos || satHiNeg || satLoPos || satLoNeg
+          }
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, op1 = 0b1111'0011}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',#', udec($asmSat), ',', register(rn))
+    }
+
+  model SaturateS16Instr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $Saturate16BaseInstr ($c ; $i ; ~maxVal ; satimm1)
+    }
+
+  model SaturateU16Instr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $Saturate16BaseInstr ($c ; $i ; 0 ; satimm)
+    }
 
 // vector models ***************************************************************
 
@@ -766,23 +794,23 @@ instruction set architecture AArch32v6 = {
 
   model MultiplySMLAInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     [undefined when : rd = 15 || ra = 15 || rn = 15 || rm = 15]
-    instruction AsId($i.id, $c.condId) : MultiplyShortLongFormat =
+    instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
       if ($c.condEx) then
         let result, flags = VADL::adds (R(ra) as SInt, $i.funct()) in {
           R(rd)  := result
           APSR_Q := APSR_Q || flags.overflow
         }
-    encoding AsId($i.id, $c.condId) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
-    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm), ',', register(ra))
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm), ',', register(ra))
     }
 
   model MultiplySMULInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     [undefined when : rd = 15 || rn = 15 || rm = 15]
-    instruction AsId($i.id, $c.condId) : MultiplyShortLongFormat =
+    instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
       if ($c.condEx) then
         R(rd) :=  $i.funct()
-    encoding AsId($i.id, $c.condId) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0, ra = 0}
-    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0, ra = 0}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
     }
 
   model SMLALbb()  : Ex = {(R(rd),R(ra)) + (R(rn)(15.. 0) as SInt *# R(rm)(15.. 0) as SInt) as Double}
@@ -792,14 +820,14 @@ instruction set architecture AArch32v6 = {
 
   model MultiplySMLALInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     [undefined when : rd = 15 || ra = 15 || rn = 15 || rm = 15 || rd = ra]
-    instruction AsId($i.id, $c.condId) : MultiplyShortLongFormat =
+    instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
       if ($c.condEx) then
         let result = $i.funct() in {
           R(rd) := result(63..32)
           R(ra) := result as Word
         }
-    encoding AsId($i.id, $c.condId) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
-    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(ra), ',', register(rd), ',', register(rn), ',', register(rm))
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(ra), ',', register(rd), ',', register(rn), ',', register(rm))
     }
 
 
@@ -895,22 +923,22 @@ instruction set architecture AArch32v6 = {
 
   model MemImmPstInstr (c : CondRec, i : InstrRec, m : AddrRec, blId : Id, memStmt : Stats, asms : Ex) : IsaDefs = {
     [undefined when : bl(0) = 1 && rn = rt]
-    instruction AsId($i.id, $m.mode, $c.condId) : MemmoryImmFormat =
+    instruction AsId ($i.id, $m.mode, $c.condStr) : MemmoryImmFormat =
       if ($c.condEx) then
         let a = R(rn) in
           {$memStmt R(rn) := a $m.op offset}
-    encoding AsId($i.id, $m.mode, $c.condId) = {cond = CondCode::$c.condId, op = 0b010, puw = AddrMode::$m.mode, bl = MemMode::$blId}
-    assembly AsId($i.id, $m.mode, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
+    encoding AsId ($i.id, $m.mode, $c.condStr) = {cond = CondCode::$c.condId, op = 0b010, puw = AddrMode::$m.mode, bl = MemMode::$blId}
+    assembly AsId ($i.id, $m.mode, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
     }
 
   model MemImmPreInstr (c : CondRec, i : InstrRec, m : AddrRec, blId : Id, memStmt : Stats, asms : Ex) : IsaDefs = {
     [undefined when : bl(0) = 1 && puw(0) = 1 && rn = rt]
-    instruction AsId($i.id, $m.mode, $c.condId) : MemmoryImmFormat =
+    instruction AsId ($i.id, $m.mode, $c.condStr) : MemmoryImmFormat =
       if ($c.condEx) then
         let a = R(rn) $m.op offset in
           {$memStmt $m.upStmt}
-    encoding AsId($i.id, $m.mode, $c.condId) = {cond = CondCode::$c.condId, op = 0b010, puw = AddrMode::$m.mode, bl = MemMode::$blId}
-    assembly AsId($i.id, $m.mode, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
+    encoding AsId ($i.id, $m.mode, $c.condStr) = {cond = CondCode::$c.condId, op = 0b010, puw = AddrMode::$m.mode, bl = MemMode::$blId}
+    assembly AsId ($i.id, $m.mode, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
     }
 
   model MemImmediateInstr (c : CondRec, i : InstrRec, blId : Id, memStmt : Stats) : IsaDefs = {
@@ -924,22 +952,22 @@ instruction set architecture AArch32v6 = {
 
   model MemRegPstInstr (c : CondRec, i : InstrRec, s : ShiftRec, m : AddrRec, blId : Id, memStmt : Stats, asms : Ex) : IsaDefs = {
     [undefined when : bl(0) = 1 && rn = rt]
-    instruction AsId($i.id, $m.mode, $s.sftId, $c.condId) : MemmoryRegFormat =
+    instruction AsId ($i.id, $m.mode, $s.sftId, $c.condStr) : MemmoryRegFormat =
       if ($c.condEx) then
         let a = R(rn) in
           {$memStmt R(rn) := a $m.op ($s.sftEx)}
-    encoding AsId($i.id, $m.mode, $s.sftId, $c.condId) = {cond = CondCode::$c.condId, op = 0b011, puw = AddrMode::$m.mode, bl = MemMode::$blId, $s.encs}
-    assembly AsId($i.id, $m.mode, $s.sftId, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
+    encoding AsId ($i.id, $m.mode, $s.sftId, $c.condStr) = {cond = CondCode::$c.condId, op = 0b011, puw = AddrMode::$m.mode, bl = MemMode::$blId, $s.encs}
+    assembly AsId ($i.id, $m.mode, $s.sftId, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
     }
 
   model MemRegPreInstr (c : CondRec, i : InstrRec, s : ShiftRec, m : AddrRec, blId : Id, memStmt : Stats, asms : Ex) : IsaDefs = {
     [undefined when : bl(0) = 1 && puw(0) = 1 && rn = rt]
-    instruction AsId($i.id, $m.mode, $s.sftId, $c.condId) : MemmoryRegFormat =
+    instruction AsId ($i.id, $m.mode, $s.sftId, $c.condStr) : MemmoryRegFormat =
       if ($c.condEx) then
         let a = R(rn) $m.op ($s.sftEx) in
           {$m.upStmt $memStmt}
-    encoding AsId($i.id, $m.mode, $s.sftId, $c.condId) = {cond = CondCode::$c.condId, op = 0b011, puw = AddrMode::$m.mode, bl = MemMode::$blId, $s.encs}
-    assembly AsId($i.id, $m.mode, $s.sftId, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
+    encoding AsId ($i.id, $m.mode, $s.sftId, $c.condStr) = {cond = CondCode::$c.condId, op = 0b011, puw = AddrMode::$m.mode, bl = MemMode::$blId, $s.encs}
+    assembly AsId ($i.id, $m.mode, $s.sftId, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
     }
 
   model MemRegInstr (c : CondRec, i : InstrRec, blId : Id, memStmt : Stats, s : ShiftRec) : IsaDefs = {
@@ -1009,26 +1037,26 @@ instruction set architecture AArch32v6 = {
 
   model HalfMemImmPstInstr (c : CondRec, i : InstrRec, undef : Ex, memStmt : Stats, m : AddrRec, asms : Ex) : IsaDefs = {
     [undefined when : op1(4) = 1 && rn = rt || $undef]
-    instruction AsId($i.id, $m.mode, $c.condId) : HalfMemImmFormat =
+    instruction AsId ($i.id, $m.mode, $c.condStr) : HalfMemImmFormat =
       if ($c.condEx) then
         let a = R(rn) in {
           $memStmt 
           R(rn) := a $m.op offset
           }
-    encoding AsId($i.id, $m.mode, $c.condId) = {cond = CondCode::$c.condId, op = 0b000, op1 = $i.opcode, puw = AddrMode::$m.mode}
-    assembly AsId($i.id, $m.mode, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
+    encoding AsId ($i.id, $m.mode, $c.condStr) = {cond = CondCode::$c.condId, op = 0b000, op1 = $i.opcode, puw = AddrMode::$m.mode}
+    assembly AsId ($i.id, $m.mode, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
     }
 
   model HalfMemImmPreInstr (c : CondRec, i : InstrRec, undef : Ex, memStmt : Stats, m : AddrRec, asms : Ex) : IsaDefs = {
     [undefined when : op1(4) = 1 && puw(0) = 1 && rn = rt || $undef]
-    instruction AsId($i.id, $m.mode, $c.condId) : HalfMemImmFormat =
+    instruction AsId ($i.id, $m.mode, $c.condStr) : HalfMemImmFormat =
       if ($c.condEx) then
         let a = R(rn) $m.op offset in {
           $memStmt
           $m.upStmt
           }
-    encoding AsId($i.id, $m.mode, $c.condId) = {cond = CondCode::$c.condId, op = 0b000, op1 = $i.opcode, puw = AddrMode::$m.mode}
-    assembly AsId($i.id, $m.mode, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
+    encoding AsId ($i.id, $m.mode, $c.condStr) = {cond = CondCode::$c.condId, op = 0b000, op1 = $i.opcode, puw = AddrMode::$m.mode}
+    assembly AsId ($i.id, $m.mode, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
     }
 
   model HalfMemImmediateInstr (c : CondRec, i : InstrRec, undef : Ex, memStmt : Stats) : IsaDefs = {
@@ -1050,26 +1078,26 @@ instruction set architecture AArch32v6 = {
 
   model HalfMemRegPstInstr (c : CondRec, i : InstrRec, undef : Ex, memStmt : Stats, m : AddrRec, asms : Ex) : IsaDefs = {
     [undefined when : op1(4) = 1 && rn = rt || $undef]
-    instruction AsId($i.id, $m.mode, $c.condId) : HalfMemRegFormat =
+    instruction AsId ($i.id, $m.mode, $c.condStr) : HalfMemRegFormat =
       if ($c.condEx) then
         let a = R(rn) in {
           $memStmt 
           R(rn) := a $m.op R(rm)
           }
-    encoding AsId($i.id, $m.mode, $c.condId) = {cond = CondCode::$c.condId, op = 0b000, zero = 0b0000, op1 = $i.opcode, puw = AddrMode::$m.mode}
-    assembly AsId($i.id, $m.mode, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
+    encoding AsId ($i.id, $m.mode, $c.condStr) = {cond = CondCode::$c.condId, op = 0b000, zero = 0b0000, op1 = $i.opcode, puw = AddrMode::$m.mode}
+    assembly AsId ($i.id, $m.mode, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
     }
 
   model HalfMemRegPreInstr (c : CondRec, i : InstrRec, undef : Ex, memStmt : Stats, m : AddrRec, asms : Ex) : IsaDefs = {
     [undefined when : op1(4) = 1 && puw(0) = 1 && rn = rt || $undef]
-    instruction AsId($i.id, $m.mode, $c.condId) : HalfMemRegFormat =
+    instruction AsId ($i.id, $m.mode, $c.condStr) : HalfMemRegFormat =
       if ($c.condEx) then
         let a = R(rn) $m.op R(rm) in {
           $memStmt
           $m.upStmt
           }
-    encoding AsId($i.id, $m.mode, $c.condId) = {cond = CondCode::$c.condId, op = 0b000, zero = 0b0000, op1 = $i.opcode, puw = AddrMode::$m.mode}
-    assembly AsId($i.id, $m.mode, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
+    encoding AsId ($i.id, $m.mode, $c.condStr) = {cond = CondCode::$c.condId, op = 0b000, zero = 0b0000, op1 = $i.opcode, puw = AddrMode::$m.mode}
+    assembly AsId ($i.id, $m.mode, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rt), ', [', register(rn), $asms)
     }
 
   model HalfMemRegisterInstr (c : CondRec, i : InstrRec, undef : Ex, memStmt : Stats) : IsaDefs = {
@@ -1226,29 +1254,29 @@ instruction set architecture AArch32v6 = {
     }
 
   model BranchBInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    instruction AsId ($i.id, $c.condId) : BranchFormat =
+    instruction AsId ($i.id, $c.condStr) : BranchFormat =
       if ($c.condEx) then {
         match : Stat ( $i.id = BL => LR := PC.next ; _ => {} )
         PC := (PC & -4) + offset
         }
-    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = $i.opcode}
-    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', sdec(offset))
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', sdec(offset))
     }
 
   model BranchBXInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    instruction AsId ($i.id, $c.condId) : BranchXFormat =
+    instruction AsId ($i.id, $c.condStr) : BranchXFormat =
       if ($c.condEx) then {
         match : Stat ( $i.id = BLX => LR := PC.next ; _ => {} )
         PC := R(rm) & -4
         }
-    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = $i.opcode, opbx = 0x12, ones = 0xfff}
-    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rm))
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, opbx = 0x12, ones = 0xfff}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rm))
     }
 
   model SupervisorCallInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    instruction AsId ($i.id, $c.condId) : BranchFormat = {}
-    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b1111}
-    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' #', udec(imm24))
+    instruction AsId ($i.id, $c.condStr) : BranchFormat = {}
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b1111}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' #', udec(imm24))
     }
 
 // special register move models ************************************************
@@ -1274,17 +1302,17 @@ instruction set architecture AArch32v6 = {
 
   model ReadSpecialRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     [undefined when : rd = 15]
-    instruction AsId ($i.id, $c.condId) : SpecialRegMovFormat =
+    instruction AsId ($i.id, $c.condStr) : SpecialRegMovFormat =
       if ($c.condEx) then
         R(rd) := (APSR_N, APSR_Z, APSR_C, APSR_V, APSR_Q, APSR(26..0))
-    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'000, a_s_psr = $i.opcode, mask = 0b1111, op1 = 0b000'0000, b_bit = 0, rn = 0b0000}
-    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', printSysReg(a_s_psr))
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b0001'000, a_s_psr = $i.opcode, mask = 0b1111, op1 = 0b000'0000, b_bit = 0, rn = 0b0000}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', printSysReg(a_s_psr))
     }
 
   model WriteSpecialRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     // In user mode, mask = 0b1000 (_nzcvq), 0b0100 (_g), and 0b1100 (_nzcvqg) are valid; mask = 0b0000 is UNPREDICTABLE
     [undefined when : rn = 15 || mask = 0b0000]
-    instruction AsId ($i.id, $c.condId) : SpecialRegMovFormat =
+    instruction AsId ($i.id, $c.condStr) : SpecialRegMovFormat =
       if ($c.condEx) then
         let Reg = R(rn) in {
           // Mask bit 3 (bit 19 in word) -> '_f': N, Z, C, V, Q flags (bits 31..27)
@@ -1299,8 +1327,8 @@ instruction set architecture AArch32v6 = {
           if mask(2) then
             APSR.GE := Reg(19..16)
         }
-    encoding AsId ($i.id, $c.condId) = {cond = CondCode::$c.condId, op = 0b0001'010, a_s_psr = $i.opcode, op1 = 0b000'0000, b_bit = 0, rd = 0b1111}
-    assembly AsId ($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', printSysReg(a_s_psr), ',', register(rn))
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b0001'010, a_s_psr = $i.opcode, op1 = 0b000'0000, b_bit = 0, rd = 0b1111}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', printSysReg(a_s_psr), ',', register(rn))
     }
 
 // instruction enriching models ************************************************
@@ -1434,8 +1462,10 @@ instruction set architecture AArch32v6 = {
 //  $CondInstr            (MultiplySMULInstr    ; (SMULWB  ; "smulwb"  ; SMULwb    ; 0b000'1001'1010 ))
 //  $CondInstr            (MultiplySMULInstr    ; (SMULWT  ; "smulwt"  ; SMULwt    ; 0b000'1001'1110 ))
 
-  $CondInstr            (SaturateSInstr       ; (SSAT    ; "ssat"    ; None      ; 0b01'1011     ))
-  $CondInstr            (SaturateUInstr       ; (USAT    ; "usat"    ; None      ; 0b01'1011     ))
+  $CondInstr            (SaturateSInstr       ; (SSAT    ; "ssat"    ; None      ; 0b011'0101    ))
+  $CondInstr            (SaturateUInstr       ; (USAT    ; "usat"    ; None      ; 0b011'0111    ))
+  $CondInstr            (SaturateS16Instr     ; (SSAT16  ; "ssat16"  ; None      ; 0b0110'1010   ))
+  $CondInstr            (SaturateU16Instr     ; (USAT16  ; "usat16"  ; None      ; 0b0110'1110   ))
 
   $CondInstr            (SaturatedFlagInstr   ; (QADD    ; "qadd"    ; SSatAdds  ; 0b10'000'0101 ))
   $CondInstr            (SaturatedFlagInstr   ; (QSUB    ; "qsub"    ; SSatSubs  ; 0b10'010'0101 ))
@@ -1531,26 +1561,57 @@ instruction set architecture AArch32v6 = {
 
 instruction set architecture AArch32v7 extending AArch32v6  = {
 
+// mov 16 bit models ***********************************************************
+
+  format Mov16Format : Word =         // 16-bit immediate move format (MOVW / MOVT)
+    { cond     [31..28]               // condition
+    , op       [27..20]               // opcode
+    , imm16    [19..16,11..0]         // 16 bit immediate
+    , rd       [15..12]               // destination register
+    }
+
+  model Mov16BaseInstr (c : CondRec, i : InstrRec, valExpr : Ex) : IsaDefs = {
+    [undefined when : rd = 15]
+    instruction AsId ($i.id, $c.condStr) : Mov16Format =
+      if ($c.condEx) then {
+        R(rd) := $valExpr
+        }
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',#', udec(imm16))
+    }
+
+  model MovWInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $Mov16BaseInstr ($c ; $i ; (0 as Half, imm16))
+    }
+
+  model MovTInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $Mov16BaseInstr ($c ; $i ; (imm16, R(rd)(15..0)))
+    }
+
 // divide model ****************************************************************
 
   model SDiv() : Ex = {if dividend = 0x8000'0000 && divisor = -1 then dividend else VADL::sdiv(dividend, divisor)}
   model UDiv() : Ex = {VADL::udiv(dividend, divisor)}
 
   model DivideInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    instruction AsId($i.id, $c.condId) : MultiplyDivideFormat =
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
+    instruction AsId ($i.id, $c.condStr) : MultiplyDivideFormat =
       if ($c.condEx) then
         let dividend = R(rn) in
         let divisor  = R(rm) in
           R(rd) := if divisor = 0 then 0 else $i.funct()
-    encoding AsId($i.id, $c.condId) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 1, op1 = 0b0001, ra = 0b1111 }
-    assembly AsId($i.id, $c.condId) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 1, op1 = 0b0001, ra = 0b1111 }
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
     }
 
 // base instructions ***********************************************************
 
-  $CondInstr            (MultiplySubInstr     ; (MLS     ; "mls"     ; MulSub  ; 0b000'0011 ))
+  $CondInstr            (MovWInstr            ; (MOVW    ; "movw"    ; None      ; 0b0011'0000 ))
+  $CondInstr            (MovTInstr            ; (MOVT    ; "movt"    ; None      ; 0b0011'0100 ))
 
-  $CondInstr            (DivideInstr          ; (SDIV    ; "sdiv"    ; SDiv    ; 0b011'1000 ))
-  $CondInstr            (DivideInstr          ; (UDIV    ; "udiv"    ; UDiv    ; 0b011'1001 ))
+  $CondInstr            (MultiplySubInstr     ; (MLS     ; "mls"     ; MulSub    ; 0b000'0011  ))
+
+  $CondInstr            (DivideInstr          ; (SDIV    ; "sdiv"    ; SDiv      ; 0b011'1000  ))
+  $CondInstr            (DivideInstr          ; (UDIV    ; "udiv"    ; UDiv      ; 0b011'1001  ))
 
 }
