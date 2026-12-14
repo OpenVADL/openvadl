@@ -1,0 +1,27 @@
+instruction set architecture Test = {
+  model Emit(arg : Ex) : IsaDefs = { none }
+  model Wrapper() : IsaDefs = {
+    [select when : true]
+    $Emit()
+  }
+}
+
+
+//  Reported Diagnostics:
+//
+//  error: Parsing Error
+//       ╭── test/resources/frontend-snapshots/macro/invalidAnnotatedIsaModelInvocation.vadl:5:5
+//       │
+//     5 │     $Emit()
+//       │     ^ invalid isaDefinition
+//       │
+//
+//  error: Invalid Model Invocation
+//       ╭── test/resources/frontend-snapshots/macro/invalidAnnotatedIsaModelInvocation.vadl:5:5
+//       │
+//     5 │     $Emit()
+//       │     ^^^^^^^ The model expected 1 arguments but, 0 were provided.
+//       │
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests
