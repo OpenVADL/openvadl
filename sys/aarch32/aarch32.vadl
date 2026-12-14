@@ -27,7 +27,8 @@ instruction set architecture AArch32v6 = {
   using Half     = Bits<16>           // 16 bit half word
   using Word     = Bits<Size>         // word size
   using SIntW    = SInt<Size>         // signed word size
-  using Double   = Bits<Size*2>       // signed double word size
+  using SIntD    = SInt<Size*2>       // signed double word size
+  using Double   = Bits<Size*2>       // unsigned double word size
   using Addr     = Word               // address has word size
 
   memory MEM : Addr  -> Byte          // byte addressed memory
@@ -436,8 +437,8 @@ instruction set architecture AArch32v6 = {
 
   model PackInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     $PackBaseInstr ($c ; $i ; zero ; 'bt' ; R(rm)                    ; (operand2(31..16), R(rn)(15..0)) ; 0b001 ; imm5 = 0 ; ""                       )
-    $PackBaseInstr ($c ; $i ; lsl  ; 'bt' ; R(rm) << imm5            ; (operand2(31..16), R(rn)(15..0)) ; 0b001 ; none     ; (',LSL #', udec(imm5))   )
-    $PackBaseInstr ($c ; $i ; asr  ; 'tb' ; R(rm) as SInt >> imm5sft ; (R(rn)(31..16), operand2(15..0)) ; 0b101 ; none     ; (',ASR #', udec(imm5asr)))
+    $PackBaseInstr ($c ; $i ; lsl  ; 'bt' ; R(rm) << imm5            ; (operand2(31..16), R(rn)(15..0)) ; 0b001 ; none     ; (',lsl #', udec(imm5))   )
+    $PackBaseInstr ($c ; $i ; asr  ; 'tb' ; R(rm) as SInt >> imm5sft ; (R(rn)(31..16), operand2(15..0)) ; 0b101 ; none     ; (',asr #', udec(imm5asr)))
   }
 
   model CountLZInstr (c : CondRec, i : InstrRec) : IsaDefs = {
@@ -527,14 +528,14 @@ instruction set architecture AArch32v6 = {
 
   model SaturateSInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1 ; zero ; 0b001 ; R(rn) as SInt            ; imm5 = 0 ; "")
-    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1 ; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',LSL #', udec(imm5)))
-    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1 ; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',ASR #', udec(imm5asr)))
+    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1 ; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',lsl #', udec(imm5)))
+    $SaturateBaseInstr ($c ; $i ; ~maxVal ; satimm1 ; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',asr #', udec(imm5asr)))
     }
  
   model SaturateUInstr (c : CondRec, i : InstrRec) : IsaDefs = {
     $SaturateBaseInstr ($c ; $i ; 0       ; satimm  ; zero ; 0b001 ; R(rn) as SInt            ; imm5 = 0 ; "")
-    $SaturateBaseInstr ($c ; $i ; 0       ; satimm  ; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',LSL #', udec(imm5)))
-    $SaturateBaseInstr ($c ; $i ; 0       ; satimm  ; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',ASR #', udec(imm5asr)))
+    $SaturateBaseInstr ($c ; $i ; 0       ; satimm  ; lsl  ; 0b001 ; R(rn) as SInt << imm5    ; none     ; (',lsl #', udec(imm5)))
+    $SaturateBaseInstr ($c ; $i ; 0       ; satimm  ; asr  ; 0b101 ; R(rn) as SInt >> imm5sft ; none     ; (',asr #', udec(imm5asr)))
     }
 
   model Saturate16BaseInstr (c : CondRec, i : InstrRec, minVal: Ex, asmSat: Id) : IsaDefs = {
@@ -822,46 +823,125 @@ instruction set architecture AArch32v6 = {
   model SMULtt()  : Ex = {R(rn)(31..16) as SInt *# R(rm)(31..16) as SInt}
 //  model SMULwb()  : Ex = {let res = (R(rn) as SInt *# R(rm)(15.. 0) as SIntW) in res(47..16)}
 //  model SMULwt()  : Ex = {let res = (R(rn) as SInt *# R(rm)(31..16) as SIntW) in res(47..16)}
-  model SMULwb()  : Ex = {let res = (R(rn) as SInt *# R(rm)(15.. 0) as SIntW) in (res >> 16) as SIntW}
-  model SMULwt()  : Ex = {let res = (R(rn) as SInt *# R(rm)(31..16) as SIntW) in (res >> 16) as SIntW}
+  model SMULwb()  : Ex = {let res = (R(rn) as SInt *# R(rm)(15.. 0) as SIntW) in (res as Bits >> 16) as SIntW}
+  model SMULwt()  : Ex = {let res = (R(rn) as SInt *# R(rm)(31..16) as SIntW) in (res as Bits >> 16) as SIntW}
+  model Smlad()   : Ex = {($SMULtt()) as SIntD + ($SMULbb()) as SIntD + R(ra) as SIntD}
+  model SmladX()  : Ex = {($SMULtb()) as SIntD + ($SMULbt()) as SIntD + R(ra) as SIntD}
+  model Smlald()  : Ex = {($SMULtt()) as SIntD + ($SMULbb()) as SIntD + (R(rd), R(ra))}
+  model SmlaldX() : Ex = {($SMULtb()) as SIntD + ($SMULbt()) as SIntD + (R(rd), R(ra))}
+  model Smuad()   : Ex = {VADL::adds ($SMULtt(), $SMULbb())}
+  model SmuadX()  : Ex = {VADL::adds ($SMULtb(), $SMULbt())}
+  model Smusd()   : Ex = {$SMULbb() - $SMULtt()}
+  model SmusdX()  : Ex = {$SMULbt() - $SMULtb()}
+  model Smlsd()   : Ex = {$SMULbb() as SIntD - $SMULtt() as SIntD + R(ra) as SIntD}
+  model SmlsdX()  : Ex = {$SMULbt() as SIntD - $SMULtb() as SIntD + R(ra) as SIntD}
+  model Smlsld()  : Ex = {(R(rd), R(ra)) + $SMULbb() as SIntD - $SMULtt() as SIntD}
+  model SmlsldX() : Ex = {(R(rd), R(ra)) + $SMULbt() as SIntD - $SMULtb() as SIntD}
 
   model MultiplySMLAInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    [undefined when : rd = 15 || ra = 15 || rn = 15 || rm = 15]
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
     instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
       if ($c.condEx) then
         let result, flags = VADL::adds (R(ra) as SInt, $i.funct()) in {
           R(rd)  := result
           APSR_Q := APSR_Q || flags.overflow
         }
+    [select when : ra != 15]
     encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
     assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm), ',', register(ra))
     }
 
-  model MultiplySMULInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+  model MultiplySMLADInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
+    instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
+      if ($c.condEx) then
+        let result64 = $i.funct() in
+        let result32 = result64 as SIntW in {
+          R(rd)  := result32
+          APSR_Q := APSR_Q || result64 != (result32 as SIntD)
+        }
+    [select when : ra != 15]
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm), ',', register(ra))
+    }
+
+  model MultiplySMUAInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
+    instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
+      if ($c.condEx) then
+        let result, flags = $i.funct() in {
+          R(rd)  := result
+          APSR_Q := APSR_Q || flags.overflow
+        }
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0, ra = 15}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+    }
+
+  model MultiplySMUBaseInstr (c : CondRec, i : InstrRec, ra: Lit) : IsaDefs = {
     [undefined when : rd = 15 || rn = 15 || rm = 15]
     instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
       if ($c.condEx) then
         R(rd) :=  $i.funct()
-    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0, ra = 0}
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0, ra = $ra}
     assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
     }
+
+  model MultiplySMULInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $MultiplySMUBaseInstr ($c ; $i ;  0)
+    }
+
+  model MultiplySMUSDInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $MultiplySMUBaseInstr ($c ; $i ; 15)
+    }
+
 
   model SMLALbb()  : Ex = {(R(rd),R(ra)) + (R(rn)(15.. 0) as SInt *# R(rm)(15.. 0) as SInt) as Double}
   model SMLALbt()  : Ex = {(R(rd),R(ra)) + (R(rn)(15.. 0) as SInt *# R(rm)(31..16) as SInt) as Double}
   model SMLALtb()  : Ex = {(R(rd),R(ra)) + (R(rn)(31..16) as SInt *# R(rm)(15.. 0) as SInt) as Double}
   model SMLALtt()  : Ex = {(R(rd),R(ra)) + (R(rn)(31..16) as SInt *# R(rm)(31..16) as SInt) as Double}
+  model Umaal()    : Ex = {R(rn) *# R(rm) + R(rd) as Double + R(ra) as Double
+  }
 
   model MultiplySMLALInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    [undefined when : rd = 15 || ra = 15 || rn = 15 || rm = 15 || rd = ra]
+    [undefined when : rd = 15 || rn = 15 || rm = 15 || rd = ra]
     instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
       if ($c.condEx) then
         let result = $i.funct() in {
           R(rd) := result(63..32)
           R(ra) := result as Word
         }
+    [select when : ra != 15]
     encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
     assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(ra), ',', register(rd), ',', register(rn), ',', register(rm))
     }
+
+  model Smmul()   : Ex = {R(rn) as SIntW *# R(rm) as SIntW}
+  model SmmulR()  : Ex = {R(rn) as SIntW *# R(rm) as SIntW + 0x80000000}
+  model Smmla()   : Ex = {(R(ra) as SIntD << 32) + R(rn) as SIntW *# R(rm) as SIntW}
+  model SmmlaR()  : Ex = {(R(ra) as SIntD << 32) + R(rn) as SIntW *# R(rm) as SIntW + 0x80000000}
+  model Smmls()   : Ex = {(R(ra) as SIntD << 32) - R(rn) as SIntW *# R(rm) as SIntW}
+  model SmmlsR()  : Ex = {(R(ra) as SIntD << 32) - R(rn) as SIntW *# R(rm) as SIntW + 0x80000000}
+
+  model MultiplySMMULInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
+    instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
+      if ($c.condEx) then
+        let result64 = $i.funct() in
+          R(rd) := result64(63..32)
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 1, ra = 15}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
+  }
+
+  model MultiplySMMLAInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
+    instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
+      if ($c.condEx) then
+        let result64 = $i.funct() in
+          R(rd) := result64(63..32)
+    [select when : ra != 15]
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 1}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm), ',', register(ra))
+  }
 
 
 // unsigned sum of absolute differences models *********************************
@@ -891,6 +971,7 @@ instruction set architecture AArch32v6 = {
     instruction AsId ($i.id, $c.condStr) : MultiplyShortLongFormat =
       if ($c.condEx) then
         R(rd) := sumAbsDiff8(R(rn), R(rm)) + R(ra)
+    [select when : ra != 15]
     encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = $i.opcode, setflags = 0}
     assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm), ',', register(ra))
     }
@@ -1522,10 +1603,30 @@ instruction set architecture AArch32v6 = {
   $CondInstr            (MultiplySMLALInstr   ; (SMLALBT ; "smlalbt" ; SMLALbt   ; 0b000'1010'1100 ))
   $CondInstr            (MultiplySMLALInstr   ; (SMLALTB ; "smlaltb" ; SMLALtb   ; 0b000'1010'1010 ))
   $CondInstr            (MultiplySMLALInstr   ; (SMLALTT ; "smlaltt" ; SMLALtt   ; 0b000'1010'1110 ))
-//  $CondInstr            (MultiplySMLAInstr    ; (SMLAWB  ; "smlawb"  ; SMULwb    ; 0b000'1001'1000 ))
-//  $CondInstr            (MultiplySMLAInstr    ; (SMLAWT  ; "smlawt"  ; SMULwt    ; 0b000'1001'1100 ))
-//  $CondInstr            (MultiplySMULInstr    ; (SMULWB  ; "smulwb"  ; SMULwb    ; 0b000'1001'1010 ))
-//  $CondInstr            (MultiplySMULInstr    ; (SMULWT  ; "smulwt"  ; SMULwt    ; 0b000'1001'1110 ))
+  $CondInstr            (MultiplySMLALInstr   ; (UMAAL   ; "umaal"   ; Umaal     ; 0b000'0010'1001 ))
+  $CondInstr            (MultiplySMLALInstr   ; (SMLALD  ; "smlald"  ; Smlald    ; 0b011'1010'0001 ))
+  $CondInstr            (MultiplySMLALInstr   ; (SMLALDX ; "smlaldx" ; SmlaldX   ; 0b011'1010'0011 ))
+  $CondInstr            (MultiplySMLAInstr    ; (SMLAWB  ; "smlawb"  ; SMULwb    ; 0b000'1001'1000 ))
+  $CondInstr            (MultiplySMLAInstr    ; (SMLAWT  ; "smlawt"  ; SMULwt    ; 0b000'1001'1100 ))
+  $CondInstr            (MultiplySMLADInstr   ; (SMLSD   ; "smlsd"   ; Smlsd     ; 0b011'1000'0101 ))
+  $CondInstr            (MultiplySMLADInstr   ; (SMLSDX  ; "smlsdx"  ; SmlsdX    ; 0b011'1000'0111 ))
+  $CondInstr            (MultiplySMLALInstr   ; (SMLSLD  ; "smlsld"  ; Smlsld    ; 0b011'1010'0101 ))
+  $CondInstr            (MultiplySMLALInstr   ; (SMLSLDX ; "smlsldx" ; SmlsldX   ; 0b011'1010'0111 ))
+  $CondInstr            (MultiplySMULInstr    ; (SMULWB  ; "smulwb"  ; SMULwb    ; 0b000'1001'1010 ))
+  $CondInstr            (MultiplySMULInstr    ; (SMULWT  ; "smulwt"  ; SMULwt    ; 0b000'1001'1110 ))
+  $CondInstr            (MultiplySMLADInstr   ; (SMLAD   ; "smlad"   ; Smlad     ; 0b011'1000'0001 ))
+  $CondInstr            (MultiplySMLADInstr   ; (SMLADX  ; "smladx"  ; SmladX    ; 0b011'1000'0011 ))
+  $CondInstr            (MultiplySMUAInstr    ; (SMUAD   ; "smuad"   ; Smuad     ; 0b011'1000'0001 ))
+  $CondInstr            (MultiplySMUAInstr    ; (SMUADX  ; "smuadx"  ; SmuadX    ; 0b011'1000'0011 ))
+  $CondInstr            (MultiplySMUSDInstr   ; (SMUSD   ; "smusd"   ; Smusd     ; 0b011'1000'0101 ))
+  $CondInstr            (MultiplySMUSDInstr   ; (SMUSDX  ; "smusdx"  ; SmusdX    ; 0b011'1000'0111 ))
+  $CondInstr            (MultiplySMMULInstr   ; (SMMUL   ; "smmul"   ; Smmul     ; 0b011'1010'0001 ))
+  $CondInstr            (MultiplySMMULInstr   ; (SMMULR  ; "smmulr"  ; SmmulR    ; 0b011'1010'0011 ))
+  $CondInstr            (MultiplySMMLAInstr   ; (SMMLA   ; "smmla"   ; Smmla     ; 0b011'1010'0001 ))
+  $CondInstr            (MultiplySMMLAInstr   ; (SMMLAR  ; "smmlar"  ; SmmlaR    ; 0b011'1010'0011 ))
+  $CondInstr            (MultiplySMMLAInstr   ; (SMMLS   ; "smmls"   ; Smmls     ; 0b011'1010'1101 ))
+  $CondInstr            (MultiplySMMLAInstr   ; (SMMLSR  ; "smmlsr"  ; SmmlsR    ; 0b011'1010'1111 ))
+
   $CondInstr            (USad8Instr           ; (USAD8   ; "usad8"   ; None      ; 0b011'1100'0001 ))
   $CondInstr            (USada8Instr          ; (USADA8  ; "usada8"  ; None      ; 0b011'1100'0001 ))
 
@@ -1657,6 +1758,64 @@ instruction set architecture AArch32v7 extending AArch32v6  = {
     $Mov16BaseInstr ($c ; $i ; (imm16, R(rd)(15..0)))
     }
 
+// bit field manipulation models ***********************************************
+
+  format BitFieldFormat : Word = // A32 bit field format (BFC, BFI, SBFX, UBFX)
+    { cond     [31..28]          // condition
+    , op       [27..21]          // primary opcode
+    , msb_wm1  [20..16]          // msb (BFC/BFI) or width - 1 (SBFX/UBFX)
+    , rd       [15..12]          // destination register
+    , lsb      [11..7]           // least significant bit position
+    , op1      [6..4]            // secondary opcode (001 or 101)
+    , rn       [3..0]            // source register (15 for BFC)
+//    , widthBFI = (msb_wm1 as Bits<6> - lsb as Bits<6> + 1)
+    , widthBFX = (msb_wm1 as Bits<6> + 1)
+    }
+
+  model BitFieldInsertBaseInstr (c : CondRec, i : InstrRec, ins : Ex, encs: Encs, asms : Ex) : IsaDefs = {
+    [undefined when : rd = 15 /* || msb_wm1 < lsb */]
+    instruction AsId ($i.id, $c.condStr) : BitFieldFormat =
+      if ($c.condEx) then
+        let shift = lsb - msb_wm1 - 1 in   // = -width mod 32 (Bits<5>)
+        let mask  = ~(~(0 as Word) << shift >> shift << lsb) in
+          R(rd) := (R(rd) & mask) | $ins
+    encoding AsId ($i.id, $c.condStr) = { cond = CondCode::$c.condId, op = 0b011'1110, op1 = 0b001, $encs }
+    assembly AsId ($i.id, $c.condStr) = ( AsStr($i.name, $c.condStr), ' ', register(rd), $asms, ',#', udec(lsb), ',#', udec(widthBFI) )
+    }
+
+  model BitFieldClearInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $BitFieldInsertBaseInstr ($c ; $i ; 0 as Word ; rn = 15 ; '')
+    }
+
+  model BitFieldInsertInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $BitFieldInsertBaseInstr ($c ; $i ; (R(rn) << lsb) & ~mask ; none ; (',', register(rn)))
+    }
+
+//  model BitFieldInsertInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+//    [select when : rn != 15]
+//    $BitFieldInsertBaseInstr ($c ; $i ; false)
+//  }
+
+  model BitFieldExtractInstr (c : CondRec, i : InstrRec, castType : Id) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15 /* || (lsb as Bits<6> + msb_wm1 as Bits<6>) > 31 */]
+    instruction AsId ($i.id, $c.condStr) : BitFieldFormat =
+      if ($c.condEx) then
+        let left  = -1 as Bits<5> - lsb - msb_wm1 in
+        let right = -1 as Bits<5> - msb_wm1 in
+          R(rd) := (R(rn) as $castType << left >> right) as Word
+    encoding AsId ($i.id, $c.condStr) = { cond = CondCode::$c.condId, op = $i.opcode, op1 = 0b101 }
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',#', udec(lsb), ',#', udec(widthBFX))
+    }
+
+  model SBitFieldExtractInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $BitFieldExtractInstr ($c ; $i ; SIntW)
+    }
+
+  model UBitFieldExtractInstr (c : CondRec, i : InstrRec) : IsaDefs = {
+    $BitFieldExtractInstr ($c ; $i ; Word)
+    }
+
+
 // divide model ****************************************************************
 
   model SDiv() : Ex = {if dividend = 0x8000'0000 && divisor = -1 then dividend else VADL::sdiv(dividend, divisor)}
@@ -1677,6 +1836,11 @@ instruction set architecture AArch32v7 extending AArch32v6  = {
 
   $CondInstr            (MovWInstr            ; (MOVW    ; "movw"    ; None      ; 0b0011'0000 ))
   $CondInstr            (MovTInstr            ; (MOVT    ; "movt"    ; None      ; 0b0011'0100 ))
+
+//  $CondInstr            (BitFieldClearInstr   ; (BFC     ; "bfc"     ; None      ; 0b011'1110  ))
+//  $CondInstr            (BitFieldInsertInstr  ; (BFI     ; "bfi"     ; None      ; 0b011'1110  ))
+  $CondInstr            (SBitFieldExtractInstr; (SBFX    ; "sbfx"    ; None      ; 0b011'1101  ))
+  $CondInstr            (UBitFieldExtractInstr; (UBFX    ; "ubfx"    ; None      ; 0b011'1111  ))
 
   $CondInstr            (ReverseInstr         ; (RBIT    ; "rbit"    ; RevBits   ; 0b10'011    ))
 
