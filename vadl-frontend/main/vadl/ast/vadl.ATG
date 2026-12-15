@@ -449,7 +449,11 @@ The #commonDefinitionList production rule lists (beside macro definitions) all c
   isaDefinitionList<.out LinkedList<Definition> definitions.> (. definitions = new LinkedList<>(); .)
   = {
     annotations<.out List<AnnotationDefinition> annotations.>
-    isaDefinition<out Definition def>                       (. def.withAnnotations(annotations); definitions.add(def); .)
+    isaDefinition<out Definition def>                       (. if (def != null) {
+                                                                 def.withAnnotations(annotations);
+                                                                 definitions.add(def);
+                                                               }
+                                                            .)
   | macroDefinition<out ModelDefinition def>                (. addDef(definitions, def); macroTable.addModelDefinition(def); .)
   | macroReplacement<out Node n, BasicSyntaxType.ISA_DEFS>  (. var def = (Definition) n;
                                                                defineGeneratedMacroSymbols(macroTable, def);
