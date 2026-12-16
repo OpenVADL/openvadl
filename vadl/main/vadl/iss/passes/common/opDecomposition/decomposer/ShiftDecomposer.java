@@ -74,7 +74,27 @@ public interface ShiftDecomposer extends IDecomposer {
    */
   default ExpressionNode lsrDecompose(BuiltInCall src, int hi, int lo) {
     src.ensure(src.builtIn() == BuiltInTable.LSR, "Not a lsr built-in call");
-    return shiftDecompose(src, hi, lo, true);
+    return shiftDecompose(src, hi, lo, true, false);
+  }
+
+  /**
+   * De-composes an arithmetic-shift-right call so that **only** the bit-range
+   * {@code [hi‥lo]} of the result is materialised.
+   *
+   * <p>Works like {@link #lsrDecompose(BuiltInCall, int, int)}, but every source piece above
+   * the most-significant piece of {@code a} is treated as a sign-fill piece
+   * (the sign bit of {@code a} replicated to the piece width) instead of zero.
+   * As the in-piece shift ORs {@code main >>> sbit} with {@code carry << (K - sbit)},
+   * a sign-fill carry piece re-creates the arithmetic shift of the top piece.
+   *
+   * @param src built-in ASR call {@code ASR(a,b)} ({@code a} signed, {@code b} unsigned)
+   * @param hi  most-significant bit of the slice (inclusive, 0 = LSB)
+   * @param lo  least-significant bit of the slice
+   * @return graph expression that equals {@code (a >> (b % N))[hi:lo]} (sign-filling)
+   */
+  default ExpressionNode asrDecompose(BuiltInCall src, int hi, int lo) {
+    src.ensure(src.builtIn() == BuiltInTable.ASR, "Not an asr built-in call");
+    return shiftDecompose(src, hi, lo, true, true);
   }
 
   private ExpressionNode effectiveShiftAmount(ExpressionNode expr, int shiftBits, int ctrlWidth) {
@@ -131,7 +151,7 @@ public interface ShiftDecomposer extends IDecomposer {
    */
   default ExpressionNode lslDecompose(BuiltInCall src, int hi, int lo) {
     src.ensure(src.builtIn() == BuiltInTable.LSL, "Not a lsl built-in call");
-    return shiftDecompose(src, hi, lo, false);
+    return shiftDecompose(src, hi, lo, false, false);
   }
 
   /**
@@ -140,10 +160,12 @@ public interface ShiftDecomposer extends IDecomposer {
    * @param src          built-in shift call
    * @param hi           most-significant bit of the slice
    * @param lo           least-significant bit of the slice
-   * @param isRightShift true for LSR, false for LSL
+   * @param isRightShift true for LSR/ASR, false for LSL
+   * @param isArithmetic true for ASR (fill with the sign bit instead of zero)
    * @return decomposed shift expression
    */
-  private ExpressionNode shiftDecompose(BuiltInCall src, int hi, int lo, boolean isRightShift) {
+  private ExpressionNode shiftDecompose(BuiltInCall src, int hi, int lo, boolean isRightShift,
+                                        boolean isArithmetic) {
     var a = src.arg(0);
     var aT = a.type().asDataType();
 
@@ -180,6 +202,11 @@ public interface ShiftDecomposer extends IDecomposer {
     // pieces of shift value
     var pieces = getPieces(a, K);
 
+    // value of source pieces that are shifted in from outside the source value
+    ExpressionNode fill = isArithmetic
+        ? GraphUtils.signExtend(request(a, N - 1, N - 1), Type.bits(K))
+        : Constant.Value.zero(Type.bits(K)).toNode();
+
     int firstIdx = lo / K;   // LSB slice
     int lastIdx = hi / K;    // MSB slice
     int offLo = lo % K;      // start bit inside first slice
@@ -188,7 +215,7 @@ public interface ShiftDecomposer extends IDecomposer {
     // order little endian ... LSB -> MSB
     List<ExpressionNode> outs = new ArrayList<>();
     for (var i = firstIdx; i <= lastIdx; i++) {
-      var piece = calculateShiftPiece(i, pieces, sp, sbit, carry, SP_MAX, isRightShift);
+      var piece = calculateShiftPiece(i, pieces, fill, sp, sbit, carry, SP_MAX, isRightShift);
       outs.add(piece);
     }
 
@@ -217,6 +244,7 @@ public interface ShiftDecomposer extends IDecomposer {
    *
    * @param i            output piece index
    * @param pieces       input pieces
+   * @param fill         value of pieces outside the source value
    * @param sp           shift pieces expression
    * @param sbit         shift bits expression
    * @param carry        carry flag expression
@@ -224,16 +252,17 @@ public interface ShiftDecomposer extends IDecomposer {
    * @param isRightShift true for LSR, false for LSL
    * @return the calculated piece
    */
-  private ExpressionNode calculateShiftPiece(int i, List<ExpressionNode> pieces, ExpressionNode sp,
+  private ExpressionNode calculateShiftPiece(int i, List<ExpressionNode> pieces,
+                                             ExpressionNode fill, ExpressionNode sp,
                                              ExpressionNode sbit, ExpressionNode carry, int spMax,
                                              boolean isRightShift) {
     if (isRightShift) {
-      var lo = calcShiftPart(i, pieces, sp, spMax, 0, true);
-      var hi = calcShiftPart(i, pieces, sp, spMax, 1, true);
+      var lo = calcShiftPart(i, pieces, fill, sp, spMax, 0, true);
+      var hi = calcShiftPart(i, pieces, fill, sp, spMax, 1, true);
       return buildShiftOut(lo, hi, carry, sbit, BuiltInTable.LSR, BuiltInTable.LSL);
     } else {
-      var hi = calcShiftPart(i, pieces, sp, spMax, 0, false);
-      var lo = calcShiftPart(i, pieces, sp, spMax, 1, false);
+      var hi = calcShiftPart(i, pieces, fill, sp, spMax, 0, false);
+      var lo = calcShiftPart(i, pieces, fill, sp, spMax, 1, false);
       return buildShiftOut(hi, lo, carry, sbit, BuiltInTable.LSL, BuiltInTable.LSR);
     }
   }
@@ -275,18 +304,17 @@ public interface ShiftDecomposer extends IDecomposer {
    *
    * @param i            output piece index
    * @param pieces       input pieces
+   * @param fill         value of pieces outside the source value
    * @param sp           shift pieces expression
    * @param spMax        maximum shift pieces value
    * @param offset       0 for main part, 1 for carry part
    * @param isRightShift true for LSR, false for LSL
    * @return the calculated part
    */
-  private ExpressionNode calcShiftPart(int i, List<ExpressionNode> pieces, ExpressionNode sp,
-                                       int spMax, int offset, boolean isRightShift) {
-    int pieceW = pieces.getFirst().type().asDataType().bitWidth();
-    var zeroExpr = Constant.Value.zero(Type.bits(pieceW)).toNode();
-
-    ExpressionNode result = zeroExpr;
+  private ExpressionNode calcShiftPart(int i, List<ExpressionNode> pieces, ExpressionNode fill,
+                                       ExpressionNode sp, int spMax, int offset,
+                                       boolean isRightShift) {
+    ExpressionNode result = fill;
 
     // For right shift: main from i+sp, carry from i+sp+1
     // For left shift: main from i-sp, carry from i-sp-1
@@ -302,13 +330,8 @@ public interface ShiftDecomposer extends IDecomposer {
       }
     }
 
-    // Determine loop range based on shift direction and offset
-    // For LSR: low part j=spMax..0, high part j=spMax..i
-    // For LSL: both parts j=spMax..0
-    int startJ = spMax;
-    int endJ = (offset == 1 && isRightShift) ? i : 0;
-
-    for (int j = startJ; j >= endJ; --j) {
+    // try all possible whole-piece shift amounts; out-of-range sources keep the fill value
+    for (int j = spMax; j >= 0; --j) {
       int srcIdx = i + sign * (j + offset);
       if (srcIdx < 0 || srcIdx >= pieces.size()) {
         continue;

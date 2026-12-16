@@ -97,6 +97,61 @@ public class IssOpDecompositionPassTest {
   }
 
   @TestFactory
+  Stream<DynamicTest> asrTests() {
+    var tests = new ArrayList<DynamicTest>();
+    long[] values = {0b01110000, 0b10110100, 0b10000000, 0b11111111, 0b00000001, 0b01111111};
+    for (var target : new int[] {4, 2}) {
+      for (var a : values) {
+        for (var b = 0; b < 8; b++) {
+          tests.add(shiftSlice8(BuiltInTable.ASR, a, b, 7, 0, target));
+          tests.add(shiftSlice8(BuiltInTable.ASR, a, b, 6, 3, target));
+        }
+      }
+    }
+    return tests.stream();
+  }
+
+  @TestFactory
+  Stream<DynamicTest> multiChunkShiftTests() {
+    // four pieces, so the whole-piece offset can be smaller than the output piece index
+    var tests = new ArrayList<DynamicTest>();
+    for (var b = 0; b < 8; b++) {
+      tests.add(shiftSlice8(BuiltInTable.LSR, 0b10110110, b, 7, 0, 2));
+      tests.add(shiftSlice8(BuiltInTable.LSL, 0b10110110, b, 7, 0, 2));
+    }
+    return tests.stream();
+  }
+
+  /**
+   * Decomposes an 8-bit shift {@code op(a, b)} and compares bits {@code [hi:lo]} of the
+   * result against a reference computed in Java.
+   */
+  private DynamicTest shiftSlice8(BuiltInTable.BuiltIn op, long a, int b, int hi, int lo,
+                                  int targetSize) {
+    return DynamicTest.dynamicTest(
+        op.name() + "_" + Long.toBinaryString(a) + "_" + b + "_[" + hi + ":" + lo + "]_t"
+            + targetSize, () -> {
+          long full;
+          ExpressionNode aN;
+          if (op == BuiltInTable.ASR) {
+            full = ((byte) a) >> b;
+            aN = Constant.Value.of((byte) a, Type.signedInt(8)).toNode();
+          } else if (op == BuiltInTable.LSR) {
+            full = a >>> b;
+            aN = bits(a, 8).toNode();
+          } else if (op == BuiltInTable.LSL) {
+            full = a << b;
+            aN = bits(a, 8).toNode();
+          } else {
+            throw new IllegalArgumentException("Unsupported shift " + op);
+          }
+          var expected = (full >> lo) & ((1L << (hi - lo + 1)) - 1);
+          var bN = Constant.Value.of(b, Type.unsignedInt(8)).toNode();
+          testRequest(op.call(aN, bN), hi, lo, expected, targetSize);
+        });
+  }
+
+  @TestFactory
   Stream<DynamicTest> logicSliceTests() {
     return Stream.of(
         DynamicTest.dynamicTest("NOT_16_cross_chunk", () -> {

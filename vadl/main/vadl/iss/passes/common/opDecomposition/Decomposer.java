@@ -436,6 +436,11 @@ class Decomposer
   }
 
   @Override
+  public void handleASR(Request rq) {
+    rq.result = asrDecompose(currCall, rq.slice.hi(), rq.slice.lo());
+  }
+
+  @Override
   public void handleLSL(Request rq) {
     rq.result = lslDecompose(currCall, rq.slice.hi(), rq.slice.lo());
   }
