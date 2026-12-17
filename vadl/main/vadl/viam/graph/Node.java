@@ -19,7 +19,9 @@ package vadl.viam.graph;
 import com.google.errorprone.annotations.FormatMethod;
 import com.google.errorprone.annotations.FormatString;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -837,6 +839,38 @@ public abstract class Node implements WithLocation {
    */
   public final <T extends Node> T copy(Class<T> clazz) {
     return clazz.cast(copy());
+  }
+
+  /**
+   * Creates an uninitialized copy of {@code this} node and all its (transitive) inputs,
+   * like {@link #copy()}, but preserves sharing: a node that is reachable via multiple
+   * input paths is copied exactly once.
+   * In contrast, {@link #copy()} unfolds the input DAG into a tree, which grows exponentially
+   * for deeply nested shared expressions (e.g. after inlining functions that use a
+   * parameter multiple times).
+   */
+  public final Node copyPreservingSharing() {
+    return copyPreservingSharing(new IdentityHashMap<>());
+  }
+
+  /**
+   * Like {@link #copyPreservingSharing()} but casts the result to the given class.
+   */
+  public final <T extends Node> T copyPreservingSharing(Class<T> clazz) {
+    return clazz.cast(copyPreservingSharing());
+  }
+
+  private Node copyPreservingSharing(Map<Node, Node> copies) {
+    var existing = copies.get(this);
+    if (existing != null) {
+      return existing;
+    }
+    var newNode = shallowCopy();
+    newNode.setSourceLocationIfNotSet(location());
+    newNode.applyOnInputsUnsafe((self, input) ->
+        input == null ? null : input.copyPreservingSharing(copies));
+    copies.put(this, newNode);
+    return newNode;
   }
 
   /**
