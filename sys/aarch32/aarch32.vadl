@@ -1768,19 +1768,19 @@ instruction set architecture AArch32v7 extending AArch32v6  = {
     , lsb      [11..7]           // least significant bit position
     , op1      [6..4]            // secondary opcode (001 or 101)
     , rn       [3..0]            // source register (15 for BFC)
-//    , widthBFI = (msb_wm1 as Bits<6> - lsb as Bits<6> + 1)
     , widthBFX = (msb_wm1 as Bits<6> + 1)
     }
+
+  function width (msb: Bits5, lsb: Bits5) -> Word = msb as Word - lsb as Word + 1
 
   model BitFieldInsertBaseInstr (c : CondRec, i : InstrRec, ins : Ex, encs: Encs, asms : Ex) : IsaDefs = {
     [undefined when : rd = 15 /* || msb_wm1 < lsb */]
     instruction AsId ($i.id, $c.condStr) : BitFieldFormat =
       if ($c.condEx) then
-        let shift = lsb - msb_wm1 - 1 in   // = -width mod 32 (Bits<5>)
-        let mask  = ~(~(0 as Word) << shift >> shift << lsb) in
-          R(rd) := (R(rd) & mask) | $ins
+        let mask  = (2 as Word << msb_wm1) - (1 as Word << lsb) in
+          R(rd) := (R(rd) & ~mask) | $ins
     encoding AsId ($i.id, $c.condStr) = { cond = CondCode::$c.condId, op = 0b011'1110, op1 = 0b001, $encs }
-    assembly AsId ($i.id, $c.condStr) = ( AsStr($i.name, $c.condStr), ' ', register(rd), $asms, ',#', udec(lsb), ',#', udec(widthBFI) )
+    assembly AsId ($i.id, $c.condStr) = ( AsStr($i.name, $c.condStr), ' ', register(rd), $asms, ',#', udec(lsb), ',#', udec(width(msb_wm1, lsb)) )
     }
 
   model BitFieldClearInstr (c : CondRec, i : InstrRec) : IsaDefs = {
@@ -1788,14 +1788,9 @@ instruction set architecture AArch32v7 extending AArch32v6  = {
     }
 
   model BitFieldInsertInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $BitFieldInsertBaseInstr ($c ; $i ; (R(rn) << lsb) & ~mask ; none ; (',', register(rn)))
+    $BitFieldInsertBaseInstr ($c ; $i ; (R(rn) << lsb) & mask ; none ; (',', register(rn)))
     }
-
-//  model BitFieldInsertInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-//    [select when : rn != 15]
-//    $BitFieldInsertBaseInstr ($c ; $i ; false)
-//  }
-
+ 
   model BitFieldExtractInstr (c : CondRec, i : InstrRec, castType : Id) : IsaDefs = {
     [undefined when : rd = 15 || rn = 15 /* || (lsb as Bits<6> + msb_wm1 as Bits<6>) > 31 */]
     instruction AsId ($i.id, $c.condStr) : BitFieldFormat =
@@ -1837,8 +1832,8 @@ instruction set architecture AArch32v7 extending AArch32v6  = {
   $CondInstr            (MovWInstr            ; (MOVW    ; "movw"    ; None      ; 0b0011'0000 ))
   $CondInstr            (MovTInstr            ; (MOVT    ; "movt"    ; None      ; 0b0011'0100 ))
 
-//  $CondInstr            (BitFieldClearInstr   ; (BFC     ; "bfc"     ; None      ; 0b011'1110  ))
-//  $CondInstr            (BitFieldInsertInstr  ; (BFI     ; "bfi"     ; None      ; 0b011'1110  ))
+  $CondInstr            (BitFieldClearInstr   ; (BFC     ; "bfc"     ; None      ; 0b011'1110  ))
+  $CondInstr            (BitFieldInsertInstr  ; (BFI     ; "bfi"     ; None      ; 0b011'1110  ))
   $CondInstr            (SBitFieldExtractInstr; (SBFX    ; "sbfx"    ; None      ; 0b011'1101  ))
   $CondInstr            (UBitFieldExtractInstr; (UBFX    ; "ubfx"    ; None      ; 0b011'1111  ))
 
@@ -1848,5 +1843,64 @@ instruction set architecture AArch32v7 extending AArch32v6  = {
 
   $CondInstr            (DivideInstr          ; (SDIV    ; "sdiv"    ; SDiv      ; 0b011'1000  ))
   $CondInstr            (DivideInstr          ; (UDIV    ; "udiv"    ; UDiv      ; 0b011'1001  ))
+
+}
+
+instruction set architecture AArch32v8 extending AArch32v7  = {
+
+// CRC32 models ****************************************************************
+
+  format Crc32Format : Word = // Crc32 instruction format
+    { cond  [31..28]          // fixed 0b1111 (unconditional)
+    , op    [27..23]          // fixed 0b00010
+    , sz_c  [22..21,9]        // 00 = Byte, 01 = Half, 10 = Word | 0 = CRC32 (IEEE), 1 = CRC32C (Castagnoli)
+    , op1   [20,11..10,8..4]  // fixed opcodes
+    , rn    [19..16]          // source accumulator register
+    , rd    [15..12]          // destination register
+    , rm    [3..0]            // source data register
+    }
+
+  // Single-bit reflected CRC step
+  function crc32_step (crc : Word, poly : Word) -> Word =
+    if crc(0) = 1 then (crc >> 1) ^ poly else (crc >> 1)
+
+  // 8-bit reflected CRC update (unrolled for OpenVADL)
+  function crc32_byte (crc_in : Word, data : Byte, poly : Word) -> Word =
+    let c0 = crc_in ^ (data as Word) in
+    let c1 = crc32_step(c0, poly) in
+    let c2 = crc32_step(c1, poly) in
+    let c3 = crc32_step(c2, poly) in
+    let c4 = crc32_step(c3, poly) in
+    let c5 = crc32_step(c4, poly) in
+    let c6 = crc32_step(c5, poly) in
+    let c7 = crc32_step(c6, poly) in
+      crc32_step(c7, poly)
+
+  // 16-bit reflected CRC update (2 bytes, little-endian order)
+  function crc32_half (crc_in : Word, data : Half, poly : Word) -> Word =
+    let c0 = crc32_byte(crc_in, data(7..0), poly) in
+      crc32_byte(c0, data(15..8), poly)
+
+  // 32-bit reflected CRC update (4 bytes, little-endian order)
+  function crc32_word (crc_in : Word, data : Word, poly : Word) -> Word =
+    let c0 = crc32_half(crc_in, data(15..0), poly) in
+      crc32_half(c0, data(31..16), poly)
+
+  // Generic CRC32 Instruction Model
+  model Crc32Instr (id : Id, name : Str, szcEnc : Lit, polyEx : Ex) : IsaDefs = {
+    [undefined when : rd = 15 || rn = 15 || rm = 15]
+    instruction $id : Crc32Format =
+      R(rd) := $polyEx
+    encoding $id = {cond = 0b1111 , op   = 0b00010 , sz_c = $szcEnc, op1  = 0b0'00'0'0100}
+    assembly $id = ($name, ' ', register(rd), ',', register(rn), ',', register(rm))
+  }
+
+  $Crc32Instr (CRC32B  ; "crc32b"  ; 0b00'0 ; crc32_byte(R(rn), R(rm)(7.. 0), 0xEDB88320))
+  $Crc32Instr (CRC32H  ; "crc32h"  ; 0b01'0 ; crc32_half(R(rn), R(rm)(15..0), 0xEDB88320))
+  $Crc32Instr (CRC32W  ; "crc32w"  ; 0b10'0 ; crc32_word(R(rn), R(rm)       , 0xEDB88320))
+
+  $Crc32Instr (CRC32CB ; "crc32cb" ; 0b00'1 ; crc32_byte(R(rn), R(rm)(7.. 0), 0x82F63B78))
+  $Crc32Instr (CRC32CH ; "crc32ch" ; 0b01'1 ; crc32_half(R(rn), R(rm)(15..0), 0x82F63B78))
+  $Crc32Instr (CRC32CW ; "crc32cw" ; 0b10'1 ; crc32_word(R(rn), R(rm)       , 0x82F63B78))
 
 }
