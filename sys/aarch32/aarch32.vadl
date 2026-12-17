@@ -17,6 +17,9 @@
 
 instruction set architecture AArch32v6 = {
 
+  // model Undef15 (undefEx: Ex) : Ex = {false}
+  model Undef15 (undefEx: Ex) : Ex = {$undefEx}
+  
   constant Size  = 32                 // 32 bit architecture
 
   using Index    = Bits<4>            // register file index for 16 registers
@@ -1206,20 +1209,20 @@ instruction set architecture AArch32v6 = {
     }
 
   model HalfMemImmediateInstr (c : CondRec, i : InstrRec, undef : Ex, memStmt : Stats) : IsaDefs = {
-    $HalfMemImmPstInstr ($c ; $i ; $undef ; $memStmt ; (PstDecUp ; - ; {}        ) ; ('],#-', udec(imm8)      ))
-    $HalfMemImmPstInstr ($c ; $i ; $undef ; $memStmt ; (PstIncUp ; + ; {}        ) ; ('],#+', udec(imm8)      ))
-    $HalfMemImmPreInstr ($c ; $i ; $undef ; $memStmt ; (PreDecNo ; - ; {}        ) ; ( ',#-', udec(imm8), ']' ))
-    $HalfMemImmPreInstr ($c ; $i ; $undef ; $memStmt ; (PreDecUp ; - ; R(rn) := a) ; ( ',#-', udec(imm8), ']!'))
-    $HalfMemImmPreInstr ($c ; $i ; $undef ; $memStmt ; (PreIncNo ; + ; {}        ) ; ( ',#+', udec(imm8), ']' ))
-    $HalfMemImmPreInstr ($c ; $i ; $undef ; $memStmt ; (PreIncUp ; + ; R(rn) := a) ; ( ',#+', udec(imm8), ']!'))
+    $HalfMemImmPstInstr ($c ; $i ; $undef || $Undef15(rn = 15); $memStmt ; (PstDecUp ; - ; {}        ) ; ('],#-', udec(imm8)      ))
+    $HalfMemImmPstInstr ($c ; $i ; $undef || $Undef15(rn = 15); $memStmt ; (PstIncUp ; + ; {}        ) ; ('],#+', udec(imm8)      ))
+    $HalfMemImmPreInstr ($c ; $i ; $undef                     ; $memStmt ; (PreDecNo ; - ; {}        ) ; ( ',#-', udec(imm8), ']' ))
+    $HalfMemImmPreInstr ($c ; $i ; $undef || $Undef15(rn = 15); $memStmt ; (PreDecUp ; - ; R(rn) := a) ; ( ',#-', udec(imm8), ']!'))
+    $HalfMemImmPreInstr ($c ; $i ; $undef                     ; $memStmt ; (PreIncNo ; + ; {}        ) ; ( ',#+', udec(imm8), ']' ))
+    $HalfMemImmPreInstr ($c ; $i ; $undef || $Undef15(rn = 15); $memStmt ; (PreIncUp ; + ; R(rn) := a) ; ( ',#+', udec(imm8), ']!'))
     }
 
   model HalfMemLoadImmInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $HalfMemImmediateInstr ($c ; $i ; false ; R(rt) := $i.funct())
+    $HalfMemImmediateInstr ($c ; $i ; $Undef15(rt = 15) ; R(rt) := $i.funct())
     }
 
   model HalfMemStoreImmInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $HalfMemImmediateInstr ($c ; $i ; false ; MEM<2>(a) := R(rt) as Bits<16>)
+    $HalfMemImmediateInstr ($c ; $i ; $Undef15(rt = 15) ; MEM<2>(a) := R(rt) as Bits<16>)
     }
 
   model HalfMemRegPstInstr (c : CondRec, i : InstrRec, undef : Ex, memStmt : Stats, m : AddrRec, asms : Ex) : IsaDefs = {
@@ -1247,38 +1250,42 @@ instruction set architecture AArch32v6 = {
     }
 
   model HalfMemRegisterInstr (c : CondRec, i : InstrRec, undef : Ex, memStmt : Stats) : IsaDefs = {
-    $HalfMemRegPstInstr ($c ; $i ; $undef ; $memStmt ; (PstDecUp ; - ; {}        ) ; ('], -', register(rm)      ))
-    $HalfMemRegPstInstr ($c ; $i ; $undef ; $memStmt ; (PstIncUp ; + ; {}        ) ; ('], +', register(rm)      ))
-    $HalfMemRegPreInstr ($c ; $i ; $undef ; $memStmt ; (PreDecNo ; - ; {}        ) ; ( ', -', register(rm), ']' ))
-    $HalfMemRegPreInstr ($c ; $i ; $undef ; $memStmt ; (PreDecUp ; - ; R(rn) := a) ; ( ', -', register(rm), ']!'))
-    $HalfMemRegPreInstr ($c ; $i ; $undef ; $memStmt ; (PreIncNo ; + ; {}        ) ; ( ', +', register(rm), ']' ))
-    $HalfMemRegPreInstr ($c ; $i ; $undef ; $memStmt ; (PreIncUp ; + ; R(rn) := a) ; ( ', +', register(rm), ']!'))
+    $HalfMemRegPstInstr ($c ; $i ; $undef || $Undef15(rn = 15) || rn = rm; $memStmt ; (PstDecUp ; - ; {}        ) ; ('], -', register(rm)      ))
+    $HalfMemRegPstInstr ($c ; $i ; $undef || $Undef15(rn = 15) || rn = rm; $memStmt ; (PstIncUp ; + ; {}        ) ; ('], +', register(rm)      ))
+    $HalfMemRegPreInstr ($c ; $i ; $undef                                ; $memStmt ; (PreDecNo ; - ; {}        ) ; ( ', -', register(rm), ']' ))
+    $HalfMemRegPreInstr ($c ; $i ; $undef || $Undef15(rn = 15) || rn = rm; $memStmt ; (PreDecUp ; - ; R(rn) := a) ; ( ', -', register(rm), ']!'))
+    $HalfMemRegPreInstr ($c ; $i ; $undef                                ; $memStmt ; (PreIncNo ; + ; {}        ) ; ( ', +', register(rm), ']' ))
+    $HalfMemRegPreInstr ($c ; $i ; $undef || $Undef15(rn = 15) || rn = rm; $memStmt ; (PreIncUp ; + ; R(rn) := a) ; ( ', +', register(rm), ']!'))
     }
 
   model HalfMemLoadRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $HalfMemRegisterInstr ($c ; $i ; false ; R(rt) := $i.funct())
+    $HalfMemRegisterInstr ($c ; $i ; $Undef15(rt = 15 || rm = 15) ; R(rt) := $i.funct())
     }
 
   model HalfMemStoreRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $HalfMemRegisterInstr ($c ; $i ; false ; MEM<2>(a) := R(rt) as Bits<16>)
+    $HalfMemRegisterInstr ($c ; $i ; $Undef15(rt = 15 || rm = 15) ; MEM<2>(a) := R(rt) as Bits<16>)
     }
 
 // load / store double models **************************************************
 
   model DblMemLoadRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $HalfMemRegisterInstr ($c ; $i ; rt(0) = 1 || puw(0) = 1 && rn = rt2 ; R(rt) := MEM<4>(a)   R(rt2) := MEM<4>(a+4))
+    $HalfMemRegisterInstr ($c ; $i ; rt(0) = 1 || rt2 = 15 || $Undef15(rm = 15) || ((puw(2) = 0 || puw(0) = 1) && (rn = rt || rn = rt2)) ;
+      R(rt) := MEM<4>(a)   R(rt2) := MEM<4>(a+4))
     }
 
   model DblMemStoreRegInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $HalfMemRegisterInstr ($c ; $i ; rt(0) = 1 ; MEM<4>(a) := R(rt)   MEM<4>(a+4) := R(rt2))
+    $HalfMemRegisterInstr ($c ; $i ; rt(0) = 1 || rt2 = 15 || $Undef15(rm = 15) ;
+      MEM<4>(a) := R(rt)   MEM<4>(a+4) := R(rt2))
     }
 
   model DblMemLoadImmInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $HalfMemImmediateInstr ($c ; $i ; rt(0) = 1 || puw(0) = 1 && rn = rt2 ; R(rt) := MEM<4>(a)   R(rt2) := MEM<4>(a+4))
+    $HalfMemImmediateInstr ($c ; $i ; rt(0) = 1 || rt2 = 15 || ((puw(2) = 0 || puw(0) = 1) && (rn = rt || rn = rt2)) ;
+      R(rt) := MEM<4>(a)   R(rt2) := MEM<4>(a+4))
     }
 
   model DblMemStoreImmInstr (c : CondRec, i : InstrRec) : IsaDefs = {
-    $HalfMemImmediateInstr ($c ; $i ; rt(0) = 1 ; MEM<4>(a) := R(rt)   MEM<4>(a+4) := R(rt2))
+    $HalfMemImmediateInstr ($c ; $i ; rt(0) = 1 || rt2 = 15 ;
+      MEM<4>(a) := R(rt)   MEM<4>(a+4) := R(rt2))
     }
 
 
@@ -1321,6 +1328,7 @@ instruction set architecture AArch32v6 = {
   model CheckLdWB (rn: Ex) : Ex = {regs($rn) = 1 && rn != $rn}
 
   model MemMultipleInstr (c : CondRec, i : InstrRec, ldst: MemStat, mode: Id, ext: Str, incDec: BinOp, wback: Str, check: LitExModel, offset: Ex) : IsaDefs = {
+    [undefined when : regs = 0 || $Undef15 (rn = 15)]
     instruction AsId($i.id, $mode, $c.condId) : MemMultipleFormat =
       if ($c.condEx) then
         let addr   = R(rn) in
@@ -1851,56 +1859,63 @@ instruction set architecture AArch32v8 extending AArch32v7  = {
 // CRC32 models ****************************************************************
 
   format Crc32Format : Word = // Crc32 instruction format
-    { cond  [31..28]          // fixed 0b1111 (unconditional)
+    { cond  [31..28]          // fixed 0b1110 (unconditional)
     , op    [27..23]          // fixed 0b00010
     , sz_c  [22..21,9]        // 00 = Byte, 01 = Half, 10 = Word | 0 = CRC32 (IEEE), 1 = CRC32C (Castagnoli)
     , op1   [20,11..10,8..4]  // fixed opcodes
-    , rn    [19..16]          // source accumulator register
+    , rn    [19..16]          // first source register (crc)
     , rd    [15..12]          // destination register
-    , rm    [3..0]            // source data register
+    , rm    [3..0]            // second source register (data)
     }
 
-  // Single-bit reflected CRC step
-  function crc32_step (crc : Word, poly : Word) -> Word =
-    if crc(0) = 1 then (crc >> 1) ^ poly else (crc >> 1)
+  // single-bit reflected CRC step
+  function crc32step (crc : Word, poly : Word) -> Word =
+    let crcSft = crc >> 1 in if crc(0) = 0 then crcSft else crcSft ^ poly
 
-  // 8-bit reflected CRC update (unrolled for OpenVADL)
-  function crc32_byte (crc_in : Word, data : Byte, poly : Word) -> Word =
-    let c0 = crc_in ^ (data as Word) in
-    let c1 = crc32_step(c0, poly) in
-    let c2 = crc32_step(c1, poly) in
-    let c3 = crc32_step(c2, poly) in
-    let c4 = crc32_step(c3, poly) in
-    let c5 = crc32_step(c4, poly) in
-    let c6 = crc32_step(c5, poly) in
-    let c7 = crc32_step(c6, poly) in
-      crc32_step(c7, poly)
+  // 8-bit reflected CRC update (unrolled)
+  function crc32byte (crc : Word, data : Byte, poly : Word) -> Word =
+    let c0 = crc ^ (data as Word) in
+    let c1 = crc32step(c0, poly) in
+    let c2 = crc32step(c1, poly) in
+    let c3 = crc32step(c2, poly) in
+    let c4 = crc32step(c3, poly) in
+    let c5 = crc32step(c4, poly) in
+    let c6 = crc32step(c5, poly) in
+    let c7 = crc32step(c6, poly) in
+      crc32step(c7, poly)
 
   // 16-bit reflected CRC update (2 bytes, little-endian order)
-  function crc32_half (crc_in : Word, data : Half, poly : Word) -> Word =
-    let c0 = crc32_byte(crc_in, data(7..0), poly) in
-      crc32_byte(c0, data(15..8), poly)
+  function crc32half (crc : Word, data : Half, poly : Word) -> Word =
+    let c0 = crc32byte(crc, data(7..0), poly) in
+      crc32byte(c0, data(15..8), poly)
 
   // 32-bit reflected CRC update (4 bytes, little-endian order)
-  function crc32_word (crc_in : Word, data : Word, poly : Word) -> Word =
-    let c0 = crc32_half(crc_in, data(15..0), poly) in
-      crc32_half(c0, data(31..16), poly)
+  function crc32word (crc : Word, data : Word, poly : Word) -> Word =
+    let c0 = crc32half(crc, data(15..0), poly) in
+      crc32half(c0, data(31..16), poly)
 
-  // Generic CRC32 Instruction Model
-  model Crc32Instr (id : Id, name : Str, szcEnc : Lit, polyEx : Ex) : IsaDefs = {
-    [undefined when : rd = 15 || rn = 15 || rm = 15]
-    instruction $id : Crc32Format =
-      R(rd) := $polyEx
-    encoding $id = {cond = 0b1111 , op   = 0b00010 , sz_c = $szcEnc, op1  = 0b0'00'0'0100}
-    assembly $id = ($name, ' ', register(rd), ',', register(rn), ',', register(rm))
+  // generic CRC32 instruction model expecting reflected polynomial
+  model Crc32Instr (c : CondRec, i : InstrRec) : IsaDefs = {
+    [undefined when : $Undef15 (rd = 15 || rn = 15 || rm = 15)]
+    instruction AsId ($i.id, $c.condStr) : Crc32Format =
+      if ($c.condEx) then
+        R(rd) := $i.funct()
+    encoding AsId ($i.id, $c.condStr) = {cond = CondCode::$c.condId, op = 0b00010 , sz_c = $i.opcode, op1  = 0b0'00'0'0100}
+    assembly AsId ($i.id, $c.condStr) = (AsStr($i.name, $c.condStr), ' ', register(rd), ',', register(rn), ',', register(rm))
   }
 
-  $Crc32Instr (CRC32B  ; "crc32b"  ; 0b00'0 ; crc32_byte(R(rn), R(rm)(7.. 0), 0xEDB88320))
-  $Crc32Instr (CRC32H  ; "crc32h"  ; 0b01'0 ; crc32_half(R(rn), R(rm)(15..0), 0xEDB88320))
-  $Crc32Instr (CRC32W  ; "crc32w"  ; 0b10'0 ; crc32_word(R(rn), R(rm)       , 0xEDB88320))
+  model Crc32b  () : Ex = {crc32byte(R(rn), R(rm)(7.. 0), 0xEDB88320)}
+  model Crc32h  () : Ex = {crc32half(R(rn), R(rm)(15..0), 0xEDB88320)}
+  model Crc32w  () : Ex = {crc32word(R(rn), R(rm)       , 0xEDB88320)}
+  model Crc32cb () : Ex = {crc32byte(R(rn), R(rm)(7.. 0), 0x82F63B78)}
+  model Crc32ch () : Ex = {crc32half(R(rn), R(rm)(15..0), 0x82F63B78)}
+  model Crc32cw () : Ex = {crc32word(R(rn), R(rm)       , 0x82F63B78)}
 
-  $Crc32Instr (CRC32CB ; "crc32cb" ; 0b00'1 ; crc32_byte(R(rn), R(rm)(7.. 0), 0x82F63B78))
-  $Crc32Instr (CRC32CH ; "crc32ch" ; 0b01'1 ; crc32_half(R(rn), R(rm)(15..0), 0x82F63B78))
-  $Crc32Instr (CRC32CW ; "crc32cw" ; 0b10'1 ; crc32_word(R(rn), R(rm)       , 0x82F63B78))
+  $CondInstr    (Crc32Instr  ; (CRC32B  ; "crc32b"  ; Crc32b   ; 0b00'0 ))
+  $CondInstr    (Crc32Instr  ; (CRC32H  ; "crc32h"  ; Crc32h   ; 0b01'0 ))
+  $CondInstr    (Crc32Instr  ; (CRC32W  ; "crc32w"  ; Crc32w   ; 0b10'0 ))
+  $CondInstr    (Crc32Instr  ; (CRC32CB ; "crc32cb" ; Crc32cb  ; 0b00'1 ))
+  $CondInstr    (Crc32Instr  ; (CRC32CH ; "crc32ch" ; Crc32ch  ; 0b01'1 ))
+  $CondInstr    (Crc32Instr  ; (CRC32CW ; "crc32cw" ; Crc32cw  ; 0b10'1 ))
 
 }
