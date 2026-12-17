@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -316,13 +317,16 @@ class IssResourceReadSecurer {
       if (usages.containsKey(node)) {
         return usages.get(node);
       }
-      var s1 = node.usages()
-          .filter(DependencyNode.class::isInstance)
-          .flatMap(u -> findRecursiveCached((DependencyNode) u).stream());
-      var s2 = node.usages()
-          .filter(ControlNode.class::isInstance)
-          .map(ControlNode.class::cast);
-      var result = Stream.concat(s1, s2).toList();
+      // Use a set: the same control node is reachable via many paths in a DAG,
+      // and keeping duplicates makes the result grow exponentially in the DAG depth.
+      var result = new LinkedHashSet<ControlNode>();
+      node.usages().forEach(u -> {
+        if (u instanceof DependencyNode dep) {
+          result.addAll(findRecursiveCached(dep));
+        } else if (u instanceof ControlNode ctrl) {
+          result.add(ctrl);
+        }
+      });
       usages.put(node, result);
       return result;
     }

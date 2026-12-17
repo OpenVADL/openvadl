@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText : © 2025 TU Wien <vadl@tuwien.ac.at>
+// SPDX-FileCopyrightText : © 2025-2026 TU Wien <vadl@tuwien.ac.at>
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // This program is free software: you can redistribute it and/or modify
@@ -46,7 +46,8 @@ public class Inliner {
     fieldAccesses.forEach(fieldAccessRefNode -> {
       var funcBehavior = fieldAccessRefNode.fieldAccess().accessFunction().behavior();
       var returnNode = getSingleNode(funcBehavior, ReturnNode.class);
-      fieldAccessRefNode.replaceAndDelete(returnNode.value().copy());
+      fieldAccessRefNode.replaceAndDelete(
+          returnNode.value().copyPreservingSharing(ExpressionNode.class));
     });
   }
 
@@ -121,7 +122,7 @@ public class Inliner {
     Streams.zip(arguments.stream(),
             Arrays.stream(function.parameters()), Pair::new)
         .forEach(pair -> {
-          var arg = pair.left().copy();
+          var arg = pair.left().copyPreservingSharing(ExpressionNode.class);
           var param = pair.right();
           var paramNodes = behaviorCopy.getNodes(FuncParamNode.class).toList();
           for (var paramNode : paramNodes) {
@@ -132,7 +133,7 @@ public class Inliner {
         });
 
     // replace the function call by a copy of the return value of the function
-    return returnNode.value().copy();
+    return returnNode.value().copyPreservingSharing(ExpressionNode.class);
   }
 
 }
