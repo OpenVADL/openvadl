@@ -86,6 +86,9 @@ public class MiaInstructionFlowPass extends Pass {
     // `ReadStageOutputNode`s and `MiaBuiltinCall`s to `consume` and following
     // them.
     for (var stage : stages) {
+
+      leaves.add(stage);
+
       stage.behavior().getNodes().forEach(node -> {
         if (node instanceof ReadStageOutputNode source) {
           allInstructionFlows.add(new MiaInstructionFlow.StageToStage(
@@ -123,8 +126,6 @@ public class MiaInstructionFlowPass extends Pass {
             filters.put(flow, filter);
           }
 
-          leaves.add(flow.destination());
-
           allInstructionFlows.add(flow);
         }
       });
@@ -138,11 +139,13 @@ public class MiaInstructionFlowPass extends Pass {
     for (var logic : mia.logic()) {
       if (logic instanceof Logic.ReservationStation rs) {
 
+        leaves.add(rs);
+
+        unusedReservationStations.add(rs);
+
         final var flow = new MiaInstructionFlow.StageToReservationStation(
             rs.source(), rs, new HashSet<>()
         );
-
-        leaves.add(rs);
 
         allInstructionFlows.add(flow);
 
@@ -150,8 +153,6 @@ public class MiaInstructionFlowPass extends Pass {
         if (filter != null) {
           filters.put(flow, filter.getInstructions());
         }
-
-        unusedReservationStations.add(rs);
       }
     }
 
@@ -172,6 +173,7 @@ public class MiaInstructionFlowPass extends Pass {
       if (source instanceof Logic.ReservationStation rs) {
         unusedReservationStations.remove(rs);
       }
+
       leaves.remove(source);
 
       instructionFlowsBySource.compute(source, (unused, v) -> {
