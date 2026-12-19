@@ -16,26 +16,30 @@
 
 package vadl.lcb.passes.llvmLowering;
 
+import static java.util.Objects.requireNonNull;
+
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Set;
 import javax.annotation.Nullable;
 import vadl.configuration.GeneralConfiguration;
-import vadl.error.Diagnostic;
-import vadl.lcb.passes.llvmLowering.tablegen.model.sched.TableGenProcResource;
-import vadl.lcb.passes.llvmLowering.tablegen.model.sched.TableGenSched;
-import vadl.lcb.passes.llvmLowering.tablegen.model.sched.TableGenSchedRead;
-import vadl.lcb.passes.llvmLowering.tablegen.model.sched.TableGenSchedWrite;
-import vadl.lcb.passes.llvmLowering.tablegen.model.sched.TableGenWriteRes;
 import vadl.pass.Pass;
 import vadl.pass.PassName;
 import vadl.pass.PassResults;
+import vadl.types.BuiltInTable;
+import vadl.utils.Pair;
+import vadl.viam.Definition;
 import vadl.viam.Instruction;
+import vadl.viam.Logic;
+import vadl.viam.MicroArchitecture;
 import vadl.viam.Specification;
+import vadl.viam.Stage;
+import vadl.viam.graph.dependency.MiaBuiltInCall;
 
 /**
  * Gathers all the necessary data to generate an LLVM Machine Scheduling Model
@@ -57,241 +61,382 @@ public class LlvmSchedLoweringPass extends Pass {
   @Override
   public Object execute(PassResults passResults, Specification viam) throws IOException {
 
-    if (viam.isa().isEmpty()) {
-      throw Diagnostic
-          .error("Specification is missing ISA", viam.location())
-          .build();
+    final var optMia = viam.mia();
+
+    if (optMia.isEmpty()) {
+      return null;
     }
 
-    final var state = new LoweringState();
+    final var mia = optMia.get();
 
-    for (var instruction : viam.isa().get().ownInstructions()) {
+    final var model = createMiaModel(mia);
 
-      final var schedReads = new ArrayList<TableGenSchedRead>();
-
-      for (var unused : instruction.readResources()) {
-        // TODO: `SchedRead`s should eventually come with a `ReadAdvance` to
-        //       represent MIA forwarding logic. Since this is not yet
-        //       implemented, they are in effect all equivalent for now.
-        schedReads.add(state.dedupSchedRead(instruction));
-      }
-
-      final var writeRess = new ArrayList<TableGenWriteRes>();
-
-      for (var unused : instruction.writtenResources()) {
-        // TODO: This is just a dummy and should eventually come from the MIA.
-        //       The most likely candidate for the exact source of this are
-        //       extended MIA stage descriptions (or possibly even just the
-        //       stages themselves, maybe in some kind of optimized /
-        //       deduplicated form).
-        final var procResourceUseKeys = List.of(
-            new ProcResourceUseKey(0, 1, new ProcResourceKey("ALU", 0))
-        );
-
-        writeRess.add(state.dedupWriteRes(instruction, 1, procResourceUseKeys));
-      }
-
-      state.scheds.put(instruction, new TableGenSched(
-          writeRess.stream().map(TableGenWriteRes::write).toList(),
-          schedReads
-      ));
-    }
-
-    return new Result(
-        state.scheds,
-        state.seenWrites.values().stream().map(TableGenWriteRes::write).toList(),
-        state.seenReads.values().stream().toList(),
-        state.seenWrites.values().stream().toList(),
-        state.seenProcResources.values().stream().toList()
-    );
+    throw new RuntimeException("TODO: Implement LlvmSchedLoweringPass.execute");
   }
 
-  private static class LoweringState {
+  private static MiaModel createMiaModel(MicroArchitecture mia) {
+    final var byDestination = mia.instructionFlowsByDestination();
 
-    private final HashMap<ReadKey, TableGenSchedRead> seenReads;
+    final var pipelinesByEnd = new HashMap<Definition, PipelinePart>();
 
-    private final HashMap<WriteKey, TableGenWriteRes> seenWrites;
+    final var leafPipelines = new ArrayList<FullPipeline>(
+        mia.instructionFlowLeaves().size()
+    );
 
-    private final HashMap<ProcResourceKey, TableGenProcResource> seenProcResources;
+    for (var leaf : mia.instructionFlowLeaves()) {
+      final var toLeaf = byDestination.get(leaf);
 
-    private final HashMap<ProcResourceUseKey, TableGenWriteRes.ProcResourceUse>
-        seenProcResourcesUses;
+      final var instructionsAtLeaf = toLeaf == null
+          ? new HashSet<>(mia.isa().ownInstructions())
+          : toLeaf.allowedInstructions();
 
-    private final IdentityHashMap<Instruction, TableGenSched> scheds;
+      final var leafPart = createPipelineParts(mia, pipelinesByEnd, leaf, instructionsAtLeaf);
 
-    public LoweringState() {
-      this.seenReads = new HashMap<>();
-      this.seenWrites = new HashMap<>();
-      this.seenProcResources = new HashMap<>();
-      this.seenProcResourcesUses = new HashMap<>();
-      this.scheds = new IdentityHashMap<>();
+      final var fullPipeline = createFullPipelineFromParts(leafPart, instructionsAtLeaf);
+
+      leafPipelines.add(fullPipeline);
     }
 
-    public TableGenSchedRead dedupSchedRead(Instruction instruction) {
-      return seenReads.compute(
-          new ReadKey(instruction.simpleName()),
-          (k, v) -> v == null
-              ? new TableGenSchedRead("ReadAny")
-              : v
-      );
-    }
-
-    public TableGenWriteRes dedupWriteRes(
-        Instruction instruction,
-        int latency,
-        List<ProcResourceUseKey> usedResources
-    ) {
-      return seenWrites.compute(
-          new WriteKey(instruction.simpleName(), latency, usedResources),
-          (k, v) -> {
-            if (v != null) {
-              return v;
-            }
-
-            final var usedProcResources = new ArrayList<TableGenWriteRes.ProcResourceUse>(
-                k.usedResources().size()
-            );
-
-            for (var usedResourceKey : k.usedResources()) {
-              usedProcResources.add(dedupProcResourceUse(usedResourceKey));
-            }
-
-            final var schedWrite = new TableGenSchedWrite(
-                schedWriteName(k.latency(), k.usedResources())
-            );
-
-            return new TableGenWriteRes(schedWrite, usedProcResources, k.latency());
-          }
-      );
-    }
-
-    private TableGenWriteRes.ProcResourceUse dedupProcResourceUse(ProcResourceUseKey key) {
-      return seenProcResourcesUses.compute(
-          key,
-          (k, v) -> v == null
-              ? new TableGenWriteRes.ProcResourceUse(dedupProcResource(k.procResource()), 0, 1)
-              : v
-      );
-    }
-
-    private TableGenProcResource dedupProcResource(ProcResourceKey key) {
-      return seenProcResources.compute(
-          key,
-          (k, v) -> v == null
-              ? new TableGenProcResource(k.name(), k.bufferSize())
-              : v
-      );
-    }
-
-    private static String schedWriteName(int latency, List<ProcResourceUseKey> usedProcResources) {
-      final var builder = new StringBuilder()
-          .append("Write_Latency_")
-          .append(latency);
-
-      for (var procResourceUse : usedProcResources) {
-        builder
-            .append("_")
-            .append(procResourceUse.procResource().name())
-            .append("_")
-            .append(procResourceUse.acquireAtCycles())
-            .append("_")
-            .append(procResourceUse.releaseAtCycles());
-      }
-
-      return builder.toString();
-    }
+    return new MiaModel(leafPipelines);
   }
 
   /**
-   * The result of {@link LlvmSchedLoweringPass#execute}.
+   * Creates a pipeline ending at {@code end} and starting at the earliest
+   * predecessor at which all reaching instructions are postdominated by
+   * {@code end}.
    *
-   * <p>Contains all the scheduling machine model elements that were generated
-   * by lowering the {@link vadl.viam.MicroArchitecture MiA}.
+   * <p>The generated pipelines fulfill a few important invariants:
+   * <ul>
+   *   <li>Every {@link Definition} in the stage tree is part of exactly one
+   *       pipeline.
+   *   <li>There is no non-leaf pipeline that has exactly one successor
+   *       pipeline. <br>
+   *       This follows from each pipeline containing exactly those
+   *       predecessors of {@code end} for which all reaching instructions are
+   *       postdominated by {@code end}. It does <em>not</em> hold for leaf
+   *       pipelines since there may be instructions that "early-out", i.e.
+   *       cases where some instructions retire while others proceed to a
+   *       unique next element.
+   * </ul>
    *
-   * @param scheds        The lowered {@link TableGenSched Sched} instances.
-   * @param schedWrites   The lowered {@link TableGenSchedWrite SchedWrite}
-   *                      instances.
-   * @param schedReads    The lowered {@link TableGenSchedRead SchedRead}
-   *                      instances.
-   * @param writeRess     The lowered {@link TableGenWriteRes WriteRes}
-   *                      instances.
-   * @param procResources The lowered {@link TableGenProcResource ProcResource}
-   *                      instances.
+   * @param mia            The {@link MicroArchitecture} under consideration.
+   * @param pipelinesByEnd A mapping from definitions to pipelines that end at
+   *                       them.
+   * @param end            The last definition in the pipeline being built.
+   * @param instrsAtEnd    All the instructions that may reach {@code end}.
+   * @return               The unique {@link PipelinePart} ending at the given
+   *                       {@code end} definition.
    */
-  public record Result(
-      Map<Instruction, TableGenSched> scheds,
-      List<TableGenSchedWrite> schedWrites,
-      List<TableGenSchedRead> schedReads,
-      List<TableGenWriteRes> writeRess,
-      List<TableGenProcResource> procResources
+  private static PipelinePart createPipelineParts(
+      MicroArchitecture mia,
+      HashMap<Definition, PipelinePart> pipelinesByEnd,
+      Definition end,
+      Set<Instruction> instrsAtEnd
+  ) {
+    final var existing = pipelinesByEnd.get(end);
+
+    // If there is already a pipeline for the given `end`, return it. This
+    // makes sure that there are no duplicate pipelines.
+    if (existing != null) {
+      return existing;
+    }
+
+    final var byDestination = mia.instructionFlowsByDestination();
+    final var bySource = mia.instructionFlowsBySource();
+
+    final var elements = new ArrayList<Definition>();
+
+    var curr = end;
+
+    while (true) {
+      elements.add(curr);
+
+      final var toCurr = byDestination.get(curr);
+
+      // If there is no flow to the current element, we have reached the root
+      // of the stage tree. Create this pipeline with its `prev` field set to
+      // `null`.
+      if (toCurr == null) {
+        Collections.reverse(elements);
+
+        final var pipeline = new PipelinePart(elements, null);
+        pipelinesByEnd.put(end, pipeline);
+
+        return pipeline;
+      }
+
+      final var prev = toCurr.source();
+
+      final var prevInstrs = toCurr.allowedInstructions();
+
+      final var fromPrev = requireNonNull(bySource.get(prev));
+
+      // If the previous element has more than one successor, we have to
+      // consider it as the end of its own pipeline.
+      // Otherwise, if the previous element has a different number of
+      // instructions from the current one, there are some instructions that
+      // end there instead of proceeding to the current element, meaning that
+      // the previous element is itself a leaf. Thus, we also consider it as
+      // the end of its own pipeline.
+      if (fromPrev.size() != 1 || instrsAtEnd.size() != prevInstrs.size()) {
+        final var predecessor = createPipelineParts(mia, pipelinesByEnd, prev, prevInstrs);
+        Collections.reverse(elements);
+
+        final var pipeline = new PipelinePart(elements, predecessor);
+        pipelinesByEnd.put(end, pipeline);
+
+        return pipeline;
+      }
+
+      curr = prev;
+    }
+  }
+
+  private static FullPipeline createFullPipelineFromParts(
+      PipelinePart leafPart,
+      Set<Instruction> instrsAtEnd
+  ) {
+    final var builder = new FullPipelineBuilder(leafPart, instrsAtEnd);
+
+    for (var part = leafPart; part != null; part = part.predecessor()) {
+      for (int i = part.elements().size() - 1; i >= 0; --i) {
+        final var elem = part.elements().get(i);
+
+        switch (elem) {
+          case Stage stage -> builder.handleStage(stage, part, i);
+          case Logic.ReservationStation rs -> builder.handleReservationStation(rs, part, i);
+          default -> throw new IllegalStateException(
+              "Unexpected element `%s` of type `%s` in instruction flow graph."
+                  .formatted(elem.simpleName(), elem.getClass().getSimpleName())
+          );
+        }
+      }
+    }
+
+    return builder.build();
+  }
+
+  private record MiaModel(
+      List<FullPipeline> pipelines
   ) {}
 
-  private record ReadKey(
-      // TODO: This should eventually contain information to (potentially)
-      //       generate a `ReadAdvance`.
-      String instructionName
-  ) {
-    @Override
-    public int hashCode() {
-      return  Objects.hash();
+  private record PipelinePart(
+      List<Definition> elements,
+      @Nullable PipelinePart predecessor
+  ) {}
+
+  private record PipelineElem<T extends Definition>(
+      PipelinePart part,
+      T elem,
+      int index
+  ) {}
+
+  private record FullPipeline(
+      PipelinePart end,
+      PipelineElem<Stage> fetch,
+      PipelineElem<Stage> decode,
+      @Nullable PipelineElem<Logic.ReservationStation> reservationStation,
+      PipelineElem<Stage> compute,
+      PipelineElem<Stage> verify,
+      Map<Definition, PipelineElem<Stage>> reads,
+      Map<Definition, PipelineElem<Stage>> writes,
+      Set<Instruction> instrsAtEnd
+  ) {}
+
+  private static final class FullPipelineBuilder {
+
+    private final PipelinePart end;
+    private @Nullable PipelineElem<Stage> fetch = null;
+    private @Nullable PipelineElem<Stage> decode = null;
+    private @Nullable PipelineElem<Logic.ReservationStation> reservationStation = null;
+    private @Nullable PipelineElem<Stage> compute = null;
+    private @Nullable PipelineElem<Stage> verify = null;
+    private final Map<Definition, PipelineElem<Stage>> reads = new HashMap<>();
+    private final Map<Definition, PipelineElem<Stage>> writes = new HashMap<>();
+    private final Set<Instruction> instrsAtEnd;
+    private @Nullable PipelineElem<Stage> implicitCallDst = null;
+
+    private static final Map<BuiltInTable.BuiltIn, Integer> relevantBuiltins = Map.of(
+        BuiltInTable.FETCH_NEXT, -2,
+        BuiltInTable.DECODE, -1,
+        BuiltInTable.INSTRUCTION_ADDRESS, 0,
+        BuiltInTable.INSTRUCTION_READ, 1,
+        BuiltInTable.INSTRUCTION_READ_OR_FORWARD, 1,
+        BuiltInTable.INSTRUCTION_COMPUTE, 2,
+        BuiltInTable.INSTRUCTION_VERIFY, 3,
+        BuiltInTable.INSTRUCTION_WRITE, 4,
+        BuiltInTable.INSTRUCTION_RESULTS, 4
+    );
+
+    public FullPipelineBuilder(
+        PipelinePart end,
+        Set<Instruction> instrsAtEnd
+    ) {
+      this.end = end;
+      this.instrsAtEnd = instrsAtEnd;
     }
 
-    @Override
-    public boolean equals(Object obj) {
-      return obj instanceof ReadKey;
-    }
-  }
+    public FullPipeline build() {
+      if (fetch == null) {
+        throw new IllegalStateException("Missing `fetchNext` call.");
+      } else if (decode == null) {
+        throw new IllegalStateException("Missing `decode` call.");
+      }
 
-  private record WriteKey(
-      String instructionName,
-      int latency,
-      List<ProcResourceUseKey> usedResources
-  ) {
-    @Override
-    public int hashCode() {
-      return Objects.hash(latency, usedResources);
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-      return obj instanceof WriteKey(var ignored, var otherLatency, var otherUsedResources)
-          && latency == otherLatency
-          && usedResources.equals(otherUsedResources);
-    }
-  }
-
-  private record ProcResourceKey(
-      String name,
-      int bufferSize
-  ) {
-    @Override
-    public int hashCode() {
-      return Objects.hash(name);
+      return new FullPipeline(
+          end,
+          requireNonNull(fetch),
+          requireNonNull(decode),
+          requireNonNull(reservationStation),
+          requireNonNull(compute),
+          requireNonNull(verify),
+          reads,
+          writes,
+          instrsAtEnd
+      );
     }
 
-    @Override
-    public boolean equals(Object obj) {
-      return obj instanceof ProcResourceKey(var otherName, var ignored)
-          && name.equals(otherName);
-    }
-  }
+    public void handleStage(
+        Stage stage,
+        PipelinePart currPart,
+        int index
+    ) {
+      final var builtinCalls = stage
+          .behavior()
+          .getNodes(MiaBuiltInCall.class)
+          .map(call -> Pair.of(call, relevantBuiltins.get(call.builtIn())))
+          .filter(pair -> pair.right() != null)
+          .sorted((a, b) -> b.right() - a.right()) // Reverse order.
+          .toList();
 
-  private record ProcResourceUseKey(
-      int acquireAtCycles,
-      int releaseAtCycles,
-      ProcResourceKey procResource
-  ) {
-    @Override
-    public int hashCode() {
-      return Objects.hash(acquireAtCycles, releaseAtCycles, procResource);
+      final var elem = new PipelineElem<>(currPart, stage, index);
+
+      for (var call : builtinCalls) {
+        handleStageBuiltinCall(elem, call.left(), call.right());
+      }
+
+      if (!builtinCalls.isEmpty()) {
+        implicitCallDst = elem;
+      }
     }
 
-    @Override
-    public boolean equals(Object obj) {
-      return obj instanceof ProcResourceUseKey(var otherAcq, var otherRel, var otherProcResource)
-          && acquireAtCycles == otherAcq
-          && releaseAtCycles == otherRel
-          && procResource.equals(otherProcResource);
+    public void handleReservationStation(
+        Logic.ReservationStation rs,
+        PipelinePart currPart,
+        int index
+    ) {
+      if (this.reservationStation != null) {
+        throw new IllegalStateException("Multiple `logic [reservation station]`s.");
+      } else if (this.fetch != null || this.decode != null) {
+        throw new IllegalStateException("logic [reservation station] before fetchNext or decode.");
+      } else if (this.compute == null) {
+        throw new IllegalStateException("logic [reservation station] after compute.");
+      } else if (!this.reads.isEmpty()) {
+        throw new IllegalStateException("logic [reservation station] before reads.");
+      } else if (this.writes.isEmpty()) {
+        throw new IllegalStateException("logic [reservation station] after writes.");
+      }
+
+      this.reservationStation = new PipelineElem<>(currPart, rs, index);
+    }
+
+    private void handleStageBuiltinCall(
+        PipelineElem<Stage> elem,
+        MiaBuiltInCall call,
+        int ordering
+    ) {
+      final var builtin = call.builtIn();
+
+      impliedBuiltins(ordering);
+
+      if (builtin == BuiltInTable.FETCH_NEXT) {
+        if (this.fetch != null) {
+          throw new IllegalStateException("Multiple fetchNext.");
+        }
+
+        if (this.decode == null) {
+          throw new  IllegalStateException("Missing decode.");
+        }
+
+        this.fetch = elem;
+      } else if (builtin == BuiltInTable.DECODE) {
+        if (this.decode != null) {
+          throw new IllegalStateException("Multiple decodes.");
+        } else if (this.fetch != null) {
+          throw new IllegalStateException("decode after fetchNext.");
+        }
+
+        this.decode = elem;
+      } else if (builtin == BuiltInTable.INSTRUCTION_COMPUTE) {
+        if (this.compute != null) {
+          throw new IllegalStateException("Multiple computes.");
+        }
+
+        this.compute = elem;
+
+      } else if (builtin == BuiltInTable.INSTRUCTION_VERIFY) {
+        this.verify = elem;
+      } else if (builtin == BuiltInTable.INSTRUCTION_READ
+              || builtin == BuiltInTable.INSTRUCTION_READ_OR_FORWARD
+              || builtin == BuiltInTable.INSTRUCTION_WRITE
+              || builtin == BuiltInTable.INSTRUCTION_RESULTS
+      ) {
+        final boolean isRead = builtin == BuiltInTable.INSTRUCTION_READ
+            || builtin == BuiltInTable.INSTRUCTION_READ_OR_FORWARD;
+
+        final var dst = isRead ? reads : writes;
+
+        final var tos = new ArrayList<Definition>(call.resources());
+        tos.addAll(call.logic());
+
+        for (var to : tos) {
+          if (dst.put(to, elem) != null) {
+            throw new IllegalStateException("Multiple %s to `%s`.".formatted(
+                isRead ? "reads" : "writes", to.simpleName()
+            ));
+          }
+        }
+      }
+    }
+
+    private void impliedBuiltins(
+        int ordering
+    ) {
+      if (ordering < 4) {
+        if (ordering == 3 && verify != null) {
+          throw new IllegalStateException("Multiple `verify` calls");
+        } else if (writes.isEmpty()) {
+          throw new IllegalStateException("Missing `write`.");
+        }
+      }
+
+      if (ordering < 3) {
+        if (ordering == 2 && compute != null) {
+          throw new IllegalStateException("Multiple `compute` calls");
+        } else if (verify == null) {
+          verify = implicitCallDst;
+        }
+      }
+
+      if (ordering < 2) {
+        if (compute == null) {
+          compute = implicitCallDst;
+        }
+      }
+
+      if (ordering < 1) {
+        if (reads.isEmpty()) {
+          throw new RuntimeException("TODO: Create implicit reads.");
+        }
+      }
+
+      if (ordering < 0) {
+        if (ordering == -1 && decode != null) {
+          throw new IllegalStateException("Multiple `decode` calls.");
+        } else if (ordering == -2 && fetch != null) {
+          throw new IllegalStateException("Multiple `fetchNext` calls.");
+        }
+      }
     }
   }
 }
