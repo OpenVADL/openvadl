@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import vadl.configuration.GeneralConfiguration;
@@ -185,7 +186,7 @@ public class MiaInstructionFlowPass extends Pass {
       final var prev = instructionFlowsByDestination.put(destination, instructionFlow);
 
       if (prev != null) {
-        destinationCollisions.compute(destination, (k, v) -> {
+        destinationCollisions.compute(destination, (unused, v) -> {
           if (v == null) {
             v = new HashSet<>();
           }
@@ -295,7 +296,7 @@ public class MiaInstructionFlowPass extends Pass {
    */
   private static void computeReachingInstructions(
       MicroArchitecture mia,
-      HashMap<MiaInstructionFlow, Set<Instruction>> filters,
+      Map<MiaInstructionFlow, Set<Instruction>> filters,
       Set<Instruction> reaching,
       Definition current
   ) {
