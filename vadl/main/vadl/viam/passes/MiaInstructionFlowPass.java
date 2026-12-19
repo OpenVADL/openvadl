@@ -92,7 +92,7 @@ public class MiaInstructionFlowPass extends Pass {
       stage.behavior().getNodes().forEach(node -> {
         if (node instanceof ReadStageOutputNode source) {
           allInstructionFlows.add(new MiaInstructionFlow.StageToStage(
-              source.stage(), stage, Collections.emptySet()
+              source.stage(), stage, new HashSet<>()
           ));
         } else if (node instanceof MiaBuiltInCall consume
             && (consume.builtIn() == BuiltInTable.CONSUME_ONE_ARG
