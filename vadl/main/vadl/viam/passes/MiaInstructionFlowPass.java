@@ -21,9 +21,10 @@ import static vadl.error.Diagnostic.warning;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -77,9 +78,9 @@ public class MiaInstructionFlowPass extends Pass {
     final var instructionFlowsBySource = mia.instructionFlowsBySource();
     final var instructionFlowsByDestination = mia.instructionFlowsByDestination();
 
-    final var leaves = new HashSet<Definition>();
+    final var leaves = new LinkedHashSet<Definition>();
 
-    final var filters = new HashMap<MiaInstructionFlow, Set<Instruction>>();
+    final var filters = new LinkedHashMap<MiaInstructionFlow, Set<Instruction>>();
 
     // Find all instruction flows from stages or reservation stations to
     // stages. This is done by searching each stage's behavior for
@@ -92,7 +93,7 @@ public class MiaInstructionFlowPass extends Pass {
       stage.behavior().getNodes().forEach(node -> {
         if (node instanceof ReadStageOutputNode source) {
           allInstructionFlows.add(new MiaInstructionFlow.StageToStage(
-              source.stage(), stage, new HashSet<>()
+              source.stage(), stage, new LinkedHashSet<>()
           ));
         } else if (node instanceof MiaBuiltInCall consume
             && (consume.builtIn() == BuiltInTable.CONSUME_ONE_ARG
@@ -105,7 +106,7 @@ public class MiaInstructionFlowPass extends Pass {
           if (source instanceof LogicRef logic) {
             if (logic.logic() instanceof Logic.ReservationStation rs) {
               flow = new MiaInstructionFlow.ReservationStationToStage(
-                  rs, stage, new HashSet<>()
+                  rs, stage, new LinkedHashSet<>()
               );
             } else {
               throw new IllegalStateException(
@@ -144,7 +145,7 @@ public class MiaInstructionFlowPass extends Pass {
         unusedReservationStations.add(rs);
 
         final var flow = new MiaInstructionFlow.StageToReservationStation(
-            rs.source(), rs, new HashSet<>()
+            rs.source(), rs, new LinkedHashSet<>()
         );
 
         allInstructionFlows.add(flow);
