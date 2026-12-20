@@ -24,19 +24,19 @@ import vadl.types.Type;
  */
 public class StageType extends ConsumableType {
 
-  private final Type consumedType;
+  private final Type outputType;
 
-  protected StageType(Type consumedType) {
-    this.consumedType = consumedType;
+  protected StageType(Type outputType) {
+    this.outputType = outputType;
   }
 
   @Override
   public String name() {
-    return "Stage<%s>".formatted(consumedType.name());
+    return "Stage<%s>".formatted(outputType.name());
   }
 
   @Override
   public Type consumedType() {
-    return consumedType;
+    return outputType;
   }
 }
