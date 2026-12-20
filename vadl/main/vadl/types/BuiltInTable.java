@@ -1556,7 +1556,7 @@ public class BuiltInTable {
   public static final BuiltIn CONSUME_ONE_ARG = proc("consume", null,
       Type.relation(
           List.of(ConsumableType.class),
-          MicroArchitectureType.class
+          Type.class
       )).takes(args -> ((ConsumableType) args.getFirst()).consumedType() != Type.void_())
       .returns(args -> ((ConsumableType) args.getFirst()).consumedType())
       .noCompute()
@@ -1565,7 +1565,7 @@ public class BuiltInTable {
   public static final BuiltIn CONSUME_TWO_ARG = proc("consume", null,
       Type.relation(
           List.of(ConsumableType.class, OperationType.class),
-          MicroArchitectureType.class
+          Type.class
       )).takes(args -> ((ConsumableType) args.getFirst()).consumedType() != Type.void_())
       .returns(args -> ((ConsumableType) args.getFirst()).consumedType())
       .noCompute()
