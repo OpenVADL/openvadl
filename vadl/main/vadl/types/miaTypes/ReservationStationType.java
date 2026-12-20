@@ -21,7 +21,7 @@ import vadl.types.Type;
 /**
  * Type of {@code logic [reservation station]} as found in the MiA.
  */
-public class ReservationStationType extends ConsumableType {
+public class ReservationStationType extends ConsumeArgumentType {
 
   protected ReservationStationType() {}
 

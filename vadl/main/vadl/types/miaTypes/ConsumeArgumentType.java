@@ -22,7 +22,7 @@ import vadl.types.Type;
  * Marker interface for micro architecture types that can be used with the
  * {@code consume} builtin.
  */
-public abstract class ConsumableType extends MicroArchitectureType {
+public abstract class ConsumeArgumentType extends MicroArchitectureType {
 
   /**
    * The type returned by the {@code consume} builtin when an argument of this

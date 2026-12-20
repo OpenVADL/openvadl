@@ -35,11 +35,10 @@ import javax.annotation.Nullable;
 import org.jetbrains.annotations.Contract;
 import org.slf4j.Logger;
 import vadl.error.Diagnostic;
-import vadl.types.miaTypes.ConsumableType;
+import vadl.types.miaTypes.ConsumeArgumentType;
 import vadl.types.miaTypes.FetchResultType;
 import vadl.types.miaTypes.InstructionType;
 import vadl.types.miaTypes.MicroArchitectureType;
-import vadl.types.miaTypes.ReservationStationType;
 import vadl.utils.WithLocation;
 import vadl.utils.functionInterfaces.TriFunction;
 import vadl.viam.Constant;
@@ -1555,19 +1554,19 @@ public class BuiltInTable {
 
   public static final BuiltIn CONSUME_ONE_ARG = proc("consume", null,
       Type.relation(
-          List.of(ConsumableType.class),
+          List.of(ConsumeArgumentType.class),
           Type.class
-      )).takes(args -> ((ConsumableType) args.getFirst()).consumedType() != Type.void_())
-      .returns(args -> ((ConsumableType) args.getFirst()).consumedType())
+      )).takes(args -> ((ConsumeArgumentType) args.getFirst()).consumedType() != Type.void_())
+      .returns(args -> ((ConsumeArgumentType) args.getFirst()).consumedType())
       .noCompute()
       .build();
 
   public static final BuiltIn CONSUME_TWO_ARG = proc("consume", null,
       Type.relation(
-          List.of(ConsumableType.class, OperationType.class),
+          List.of(ConsumeArgumentType.class, OperationType.class),
           Type.class
-      )).takes(args -> ((ConsumableType) args.getFirst()).consumedType() != Type.void_())
-      .returns(args -> ((ConsumableType) args.getFirst()).consumedType())
+      )).takes(args -> ((ConsumeArgumentType) args.getFirst()).consumedType() != Type.void_())
+      .returns(args -> ((ConsumeArgumentType) args.getFirst()).consumedType())
       .noCompute()
       .build();
 

@@ -22,7 +22,7 @@ import vadl.types.Type;
  * The type of {@link vadl.viam.Stage}. This is parameterized with the stage's
  * output type, which can be retrieved using {@link #consumedType()}.
  */
-public class StageType extends ConsumableType {
+public class StageType extends ConsumeArgumentType {
 
   private final Type outputType;
 
