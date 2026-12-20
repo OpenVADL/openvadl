@@ -1500,6 +1500,16 @@ public class BuiltInTable {
   }
 
   /**
+   * Execute instruction address calculations for accessing memory.
+   *
+   * <p>If there are resource arguments provided, they must reference memories
+   * and only addresses for accessing those memories are calculated.
+   *
+   * <p>Otherwise, addresses are calculated for all available memories.
+   */
+  public static final BuiltIn INSTRUCTION_ADDRESS = instr("address");
+
+  /**
    * Execute instruction reads from registers, memory or both.
    *
    * <p>If there are resource arguments provided, only the given resources are
@@ -1527,16 +1537,6 @@ public class BuiltInTable {
   public static final BuiltIn INSTRUCTION_READ_OR_FORWARD = instr("readOrForward");
 
   /**
-   * Execute instruction writes to registers, memory or both.
-   *
-   * <p>If there are additional resource arguments provided, only writes to
-   * those resources are performed.
-   *
-   * <p>Otherwise, all writes are performed.
-   */
-  public static final BuiltIn INSTRUCTION_WRITE = instr("write");
-
-  /**
    * Execute instruction computations.
    *
    * <p>If there are resource arguments provided, only results that will be
@@ -1548,16 +1548,6 @@ public class BuiltInTable {
    * <p>Otherwise, all computations are performed.
    */
   public static final BuiltIn INSTRUCTION_COMPUTE = instr("compute");
-
-  /**
-   * Execute instruction address calculations for accessing memory.
-   *
-   * <p>If there are resource arguments provided, they must reference memories
-   * and only addresses for accessing those memories are calculated.
-   *
-   * <p>Otherwise, addresses are calculated for all available memories.
-   */
-  public static final BuiltIn INSTRUCTION_ADDRESS = instr("address");
 
   /**
    * Provide instruction results to forwarding logic.
@@ -1572,6 +1562,16 @@ public class BuiltInTable {
    * <p>Otherwise, all instruction results are written to the forwarding logic.
    */
   public static final BuiltIn INSTRUCTION_RESULTS = instr("results");
+
+  /**
+   * Execute instruction writes to registers, memory or both.
+   *
+   * <p>If there are additional resource arguments provided, only writes to
+   * those resources are performed.
+   *
+   * <p>Otherwise, all writes are performed.
+   */
+  public static final BuiltIn INSTRUCTION_WRITE = instr("write");
 
   /**
    * Instruction verify branching decision.
