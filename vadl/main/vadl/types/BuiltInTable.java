@@ -1500,51 +1500,83 @@ public class BuiltInTable {
   }
 
   /**
-   * Execute instruction reads.
+   * Execute instruction reads from registers, memory or both.
    *
-   * <p>{@code process read(instr: Instruction) -> Instruction}
+   * <p>If there are resource arguments provided, only the given resources are
+   * read.
+   *
+   * <p>Otherwise, all available resources are read.
    */
   public static final BuiltIn INSTRUCTION_READ = instr("read");
 
   /**
-   * Execute instruction reads.
+   * Execute instruction reads from registers, memory or both. If there are
+   * forwarding results available that can be used in place of the normal reads
+   * on the provided {@link vadl.viam.Logic.Forwarding logic [forwarding]},
+   * then those are used instead.
    *
-   * <p>{@code process readOrForward(instr: Instruction) -> Instruction}
+   * <p>The first argument must be a {@link vadl.viam.Logic.Forwarding logic
+   * [forwarding]}, from which forwarded results is read.
+   *
+   * <p>If there are additional resource arguments provided, only the given
+   * resources are read, either directly or from the forwarding logic.
+   *
+   * <p>Otherwise, all available resources are read, either directly or from
+   * the forwarding logic.
    */
   public static final BuiltIn INSTRUCTION_READ_OR_FORWARD = instr("readOrForward");
 
   /**
-   * Execute instruction writes.
+   * Execute instruction writes to registers, memory or both.
    *
-   * <p>{@code process write(instr: Instruction) -> Instruction}
+   * <p>If there are additional resource arguments provided, only writes to
+   * those resources are performed.
+   *
+   * <p>Otherwise, all writes are performed.
    */
   public static final BuiltIn INSTRUCTION_WRITE = instr("write");
 
   /**
    * Execute instruction computations.
    *
-   * <p>{@code process compute(instr: Instruction) -> Instruction}
+   * <p>If there are resource arguments provided, only results that will be
+   * assigned to those resources are computed. This means that for a given
+   * instruction, those parts of its behavior are performed that (1) get
+   * assigned to one of the provided resources or (2) are required for
+   * calculating another part of the behavior that is calculated.
+   *
+   * <p>Otherwise, all computations are performed.
    */
   public static final BuiltIn INSTRUCTION_COMPUTE = instr("compute");
 
   /**
-   * Execute instruction address calculations.
+   * Execute instruction address calculations for accessing memory.
    *
-   * <p>{@code process address(instr: Instruction) -> Instruction}
+   * <p>If there are resource arguments provided, they must reference memories
+   * and only addresses for accessing those memories are calculated.
+   *
+   * <p>Otherwise, addresses are calculated for all available memories.
    */
   public static final BuiltIn INSTRUCTION_ADDRESS = instr("address");
 
   /**
-   * Provide already computed instruction results to forwarding logic.
+   * Provide instruction results to forwarding logic.
    *
-   * <p>{@code process results(instr: Instruction) -> Instruction}
+   * <p>The first argument must be a {@link vadl.viam.Logic.Forwarding logic
+   * [forwarding]}, to which instruction results are written.
+   *
+   * <p>If there are additional resource arguments provided, only the results
+   * that will be written to those resources are written to the forwarding
+   * logic.
+   *
+   * <p>Otherwise, all instruction results are written to the forwarding logic.
    */
   public static final BuiltIn INSTRUCTION_RESULTS = instr("results");
 
   /**
    * Instruction verify branching decision.
    *
-   * <p>{@code process verify(instr: Instruction) -> Instruction}
+   * <p>This takes no additional arguments.
    */
   public static final BuiltIn INSTRUCTION_VERIFY = instr("verify");
 
