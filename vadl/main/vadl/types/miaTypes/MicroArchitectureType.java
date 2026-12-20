@@ -79,12 +79,6 @@ public abstract class MicroArchitectureType extends Type {
    * @return The matching {@link StageType} instance
    */
   public static StageType stage(Type outputType) {
-    return stages.compute(outputType, (k, v) -> {
-      if (v == null) {
-        v = new StageType(k);
-      }
-
-      return v;
-    });
+    return stages.computeIfAbsent(outputType, StageType::new);
   }
 }
