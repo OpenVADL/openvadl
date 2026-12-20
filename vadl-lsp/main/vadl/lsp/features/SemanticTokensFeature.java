@@ -192,7 +192,12 @@ public class SemanticTokensFeature {
 
     private void beforeNode(Node node) {
       if (node instanceof IdentifiableNode identifiableNode) {
-        identifiableNode.identifier().accept(this);
+        try {
+          identifiableNode.identifier().accept(this);
+        } catch (ClassCastException e) {
+          // Thrown by identifiableNode.identifier() if it does not contain a real Identifier
+          // (may be the case inside ModelDefinition) - just ignore
+        }
       }
     }
 
@@ -214,7 +219,10 @@ public class SemanticTokensFeature {
     @Override
     @SuppressWarnings("ReferenceEquality")
     public Void visit(Identifier identifier) {
-      if (identifier.location().isValid() && identifier != skipIdentifier) {
+      if (identifier.location().isValid()
+          // identifier created by model invocation
+          && identifier.location().expandedFromStack().isEmpty()
+          && identifier != skipIdentifier) {
         locations.add(identifier.location());
       }
       return null;
@@ -237,6 +245,8 @@ public class SemanticTokensFeature {
     public Void visit(ModelDefinition definition) {
       // Skip ModelDefinition's identifier - it has a specific TextMate style
       // that shouldn't be overridden
+      // - but traverse the model body (instead of relying on model invocations)
+      travel(definition.body);
       return null;
     }
 

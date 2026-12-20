@@ -1,4 +1,3 @@
-
 instruction set architecture TEST = {
   format Simple : Bits<8> = {b [0]}
 
@@ -10,5 +9,5 @@ instruction set architecture TEST = {
   }
 
   $TestModel(ZERO ; 0b0)
-  $TestModel(ONE ; 0b1)
+  $TestModel(constant ; 0b1) // Currently not possible to fix "constant"
 }

@@ -37,7 +37,7 @@ public class SemanticTokensTest extends IntegrationTest {
   private static final String INPUT_NAME = "input.vadl";
 
   @ParameterizedTest
-  @ValueSource(strings = {"annotations", "assemblyBuiltins", "constantConstant", "empty", "modelDefinition", "twoFiles"})
+  @ValueSource(strings = {"annotations", "assemblyBuiltins", "asId", "constantConstant", "empty", "modelDefinition", "twoFiles"})
   public void mainTest(String testCase) throws ExecutionException, InterruptedException {
     var snapshot = new TestSnapshot(testCase, true);
     var inputUri = snapshot.getInputUri(INPUT_NAME);

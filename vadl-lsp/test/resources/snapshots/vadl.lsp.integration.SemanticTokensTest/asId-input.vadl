@@ -1,0 +1,12 @@
+instruction set architecture TEST = {
+  format constant : Bits<1> = {b [0]}
+
+  model TestModel (name : Id, val : Bin) : IsaDefs = {
+    instruction $name : constant = {}
+    encoding AsId($name) = { b = $val }
+    assembly AsId($name) = (mnemonic, ' ', AsStr($name))
+  }
+
+  $TestModel(ZERO ; 0b0)
+  $TestModel(instruction; 0b1) // Currently not possible to fix "instruction"
+}
