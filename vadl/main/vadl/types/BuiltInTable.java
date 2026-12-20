@@ -2052,8 +2052,8 @@ public class BuiltInTable {
       // overrides should further constrain the properties of the given types.
       for (int i = 0; i < argTypes.size(); i++) {
 
-        final var argType = argTypes.get(i);
-        final var argTypeClass = argTypeClasses.get(i);
+        var argType = argTypes.get(i);
+        var argTypeClass = argTypeClasses.get(i);
 
         if (argType instanceof DataType argDataType) {
           // if the concrete type is a data type we try to construct a data
@@ -2062,7 +2062,7 @@ public class BuiltInTable {
           // Note that if this fails, we know that the type can't be correct.
           // If the type cannot be trivially cast to the constructed type, it
           // can also not be correct.
-          final var constructedType = constructDataType(argTypeClass, argDataType.bitWidth());
+          var constructedType = constructDataType(argTypeClass, argDataType.bitWidth());
           if (constructedType == null || !argDataType.isTrivialCastTo(constructedType)) {
             return false;
           }
