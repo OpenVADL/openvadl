@@ -5,7 +5,6 @@ Test method: vadl.lsp.integration.SemanticTokensTest.mainTest, Test case: modelD
 # % Requested data of input file input.vadl %
 - Input:
   ================
-    
     instruction set architecture TEST = {
       format Simple : Bits<8> = {b [0]}
     
@@ -17,13 +16,12 @@ Test method: vadl.lsp.integration.SemanticTokensTest.mainTest, Test case: modelD
       }
     
       $TestModel(ZERO ; 0b0)
-      $TestModel(ONE ; 0b1)
+      $TestModel(constant ; 0b1) // Currently not possible to fix "constant"
     }
   ================
 
 - returned tokens look like this:
   ================
-    
     instruction set architecture <variable>TEST</variable> = {
       format <variable>Simple</variable> : <variable>Bits</variable><8> = {<variable>b</variable> [0]}
     
@@ -34,8 +32,8 @@ Test method: vadl.lsp.integration.SemanticTokensTest.mainTest, Test case: modelD
         assembly $name = (<variable>mnemonic</variable>)
       }
     
-      $TestModel(<variable>ZERO</variable> ; 0b0)
-      $TestModel(<variable>ONE</variable> ; 0b1)
+      $TestModel(ZERO ; 0b0)
+      $TestModel(constant ; 0b1) // Currently not possible to fix "constant"
     }
   ================
 
