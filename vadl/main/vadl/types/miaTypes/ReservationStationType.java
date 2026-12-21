@@ -14,16 +14,24 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-package vadl.types;
+package vadl.types.miaTypes;
+
+import vadl.types.Type;
 
 /**
  * Type of {@code logic [reservation station]} as found in the MiA.
  */
-public class ReservationStationType extends MicroArchitectureType {
+public class ReservationStationType extends ConsumeArgumentType {
+
   protected ReservationStationType() {}
 
   @Override
   public String name() {
     return "logic [reservation station]";
+  }
+
+  @Override
+  public Type consumedType() {
+    return MicroArchitectureType.instruction();
   }
 }
