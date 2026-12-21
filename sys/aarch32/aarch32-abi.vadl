@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText : © 2026 TU Wien <vadl@tuwien.ac.at>
+// SPDX-License-Identifier: Apache-2.0
+
+// AArch32 application binary interface for the LLVM compiler backend (LCB).
+// Follows the base procedure call standard for the Arm architecture (AAPCS),
+// soft-float, ARM (A32) instruction set only.
+
+import aarch32::{AArch32v7}
+
+// ISA extension with the pseudo instructions and relocations that only the
+// compiler backend needs. AArch32v7 is required for MOVW / MOVT.
+instruction set architecture AArch32Lcb extending AArch32v7 = {
+
+  // Relocations for MOVW / MOVT. MOVW and MOVT already print the '#', so the
+  // syntax yields the GNU assembler form "#:lower16:symbol" / "#:upper16:symbol".
+  [syntax : ":{}:{}"]
+  relocation lower16( symbol : Bits<32> ) -> UInt<16> = symbol as UInt<16>
+
+  [syntax : ":{}:{}"]
+  relocation upper16( symbol : Bits<32> ) -> UInt<16> = ( symbol >> 16 ) as UInt<16>
+
+  // return from a function: bx lr
+  pseudo instruction RET =
+  {
+    BX { rm = 14 }
+  }
+  assembly RET = "bx lr"
+
+  // load the absolute address of a symbol: movw rd, #:lower16:sym; movt rd, #:upper16:sym
+  pseudo instruction LA( rd : Index, symbol : Bits<32> ) =
+  {
+    MOVW { rd = rd, imm16 = lower16( symbol ) }
+    MOVT { rd = rd, imm16 = upper16( symbol ) }
+  }
+  assembly LA = (mnemonic, " ", register( rd ), ",", hex( symbol ))
+}
+
+application binary interface ABI for AArch32Lcb = {
+
+  //
+  // Register alias definitions (names as accepted by the GNU assembler)
+  //
+
+  alias register r0  = R(0)
+  alias register r1  = R(1)
+  alias register r2  = R(2)
+  alias register r3  = R(3)
+  alias register r4  = R(4)
+  alias register r5  = R(5)
+  alias register r6  = R(6)
+  alias register r7  = R(7)
+  alias register r8  = R(8)
+  alias register r9  = R(9)
+  alias register r10 = R(10)
+  alias register fp  = R(11)   // frame pointer in ARM mode (r11)
+  alias register ip  = R(12)   // intra-procedure-call scratch register (r12)
+  alias register sp  = R(13)
+  alias register lr  = R(14)
+  // R(15) is the program counter and deliberately gets no ABI alias.
+
+  stack pointer  = sp
+  return address = lr
+  frame pointer  = fp
+
+  special return instruction = RET
+  special call instruction = BL
+  special absolute address load instruction = LA
+
+  return value      = r{0..1}
+  function argument = r{0..3}
+
+  // lr is callee saved because it is used as normal register and has to be restored.
+  caller saved = [ r{0..3}, ip ]
+  callee saved = [ lr, r{4..10}, fp ]
+}
