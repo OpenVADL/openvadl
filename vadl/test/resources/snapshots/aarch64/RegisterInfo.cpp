@@ -51,6 +51,9 @@ BitVector processornamevalueRegisterInfo::getReservedRegs(const MachineFunction 
 
 
 
+    markSuperRegs(Reserved,  processornamevalue::X31);
+    markSuperRegs(Reserved,  processornamevalue::W31);
+
 
     assert(checkAllSuperRegsMarked(Reserved));
 
