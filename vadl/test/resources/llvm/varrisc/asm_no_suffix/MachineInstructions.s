@@ -90,11 +90,11 @@ LDB r1, 0x1 (r2)
 # CHECK-NEXT: <MCOperand Reg:4>
 # CHECK-NEXT: <MCOperand Imm:1>>
 
-LDB r1, 1024 (r2)
+LDB r1, 2048 (r2)
 # CHECK: <MCInst #{{[0-9]+}} LDB_L
 # CHECK-NEXT: <MCOperand Reg:3>
 # CHECK-NEXT: <MCOperand Reg:4>
-# CHECK-NEXT: <MCOperand Imm:1024>>
+# CHECK-NEXT: <MCOperand Imm:2048>>
 
 LDB r1, .label (r2)
 # CHECK: <MCInst #{{[0-9]+}} LDB_L

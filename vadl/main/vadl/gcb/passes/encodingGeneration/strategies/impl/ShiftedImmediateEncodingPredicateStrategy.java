@@ -18,9 +18,7 @@ package vadl.gcb.passes.encodingGeneration.strategies.impl;
 
 import java.math.BigInteger;
 import vadl.error.Diagnostic;
-import vadl.gcb.passes.GenerateValueRangeImmediatePass;
 import vadl.gcb.passes.encodingGeneration.strategies.EncodingPredicateGenerationStrategy;
-import vadl.types.BitsType;
 import vadl.types.BuiltInTable;
 import vadl.types.Type;
 import vadl.utils.GraphUtils;
@@ -35,7 +33,6 @@ import vadl.viam.graph.dependency.BuiltInCall;
 import vadl.viam.graph.dependency.ConstantNode;
 import vadl.viam.graph.dependency.ExpressionNode;
 import vadl.viam.graph.dependency.FieldAccessRefNode;
-import vadl.viam.graph.dependency.FieldRefNode;
 import vadl.viam.graph.dependency.SliceNode;
 
 /**
@@ -93,7 +90,7 @@ public class ShiftedImmediateEncodingPredicateStrategy
     var constantNode = constantNodes.getFirst();
     var shiftValue = constantNode.constant().asVal().intValue();
     var shiftValueNode = new ConstantNode(
-        Constant.Value.fromInteger(BigInteger.valueOf((long) Math.pow(2, shiftValue - 1)),
+        Constant.Value.fromInteger(BigInteger.ONE.shiftLeft(shiftValue).subtract(BigInteger.ONE),
             Type.signedInt(64)));
 
 
@@ -102,7 +99,7 @@ public class ShiftedImmediateEncodingPredicateStrategy
     var bitwise = GraphUtils.binaryOp(BuiltInTable.AND, paramNode, shiftValueNode);
     var cond = GraphUtils.and(GraphUtils.binaryOp(BuiltInTable.EQU, bitwise,
             new ConstantNode(Constant.Value.fromInteger(BigInteger.ZERO, Type.unsignedInt(64)))),
-        checkIfValueInRange(fieldAccess, shiftValue, paramNode)
+        isInRange(fieldAccess, shiftValue, paramNode)
     );
     var select = GraphUtils.select(cond,
         trueCase, falseCase);
@@ -112,35 +109,6 @@ public class ShiftedImmediateEncodingPredicateStrategy
     behavior.addWithInputs(returnNode);
     behavior.add(startNode);
     setPredicate(instruction, fieldAccess, behavior);
-  }
-
-  private ExpressionNode checkIfValueInRange(Format.FieldAccess fieldAccess,
-                                             int shiftBits,
-                                             FieldAccessRefNode param) {
-    var ty =
-        fieldAccess.accessFunction().behavior().getNodes(FieldRefNode.class).toList().getFirst()
-            .formatField().type();
-    var isSigned = fieldAccess.accessFunction().returnType().asDataType().isSigned();
-    var bitWidth = ty.bitWidth();
-    var newTy = BitsType.bits(bitWidth + shiftBits);
-    var maxValue = new ConstantNode(
-        Constant.Value.of(
-            GenerateValueRangeImmediatePass.highestPossibleValue(
-                newTy, isSigned),
-            fieldAccess.accessFunction().returnType().asDataType()));
-    var minValue = new ConstantNode(
-        Constant.Value.of(
-            GenerateValueRangeImmediatePass.lowestPossibleValue(
-                newTy, isSigned),
-            fieldAccess.accessFunction().returnType().asDataType()));
-
-    if (!isSigned) {
-      return GraphUtils.and(GraphUtils.binaryOp(BuiltInTable.ULEQ, param, maxValue),
-          GraphUtils.binaryOp(BuiltInTable.UGEQ, param, minValue));
-    } else {
-      return GraphUtils.and(GraphUtils.binaryOp(BuiltInTable.SLEQ, param, maxValue),
-          GraphUtils.binaryOp(BuiltInTable.SGEQ, param, minValue));
-    }
   }
 
   private void generateEncoding(Instruction printableInstruction, Format.FieldAccess fieldAccess) {

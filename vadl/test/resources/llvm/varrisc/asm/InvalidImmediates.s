@@ -14,9 +14,6 @@ addi r1, r2, 0x800
 LBU r1, -1 (r2)
 # CHECK: error: Invalid immediate operand for imm. Value is out of range (0,2047).
 
-LBU r1, 0x7ff (r2)
-# CHECK: error: Invalid immediate operand for imm. The predicate does not hold.
-
 LBU r1, 0xfff (r2)
 # CHECK: error: Invalid immediate operand for imm. Value is larger than 11 bits.
 
