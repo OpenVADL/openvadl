@@ -908,9 +908,6 @@ public class AsmGrammarRuleGenerationPass extends Pass {
         return buildPredicateCall(semPredCondition);
       }
 
-      var immOperand = getImmOperand(tableGenInstruction, fieldAccess);
-
-
       // If type is not unsigned use bitwidth -1 to assume signed immediates.
       // This matches the assumption in predicate generation.
       var accessType = fieldAccess.type().asDataType();
@@ -918,9 +915,15 @@ public class AsmGrammarRuleGenerationPass extends Pass {
       if (!(accessType instanceof UIntType)) {
         bitWidth -= 1;
       }
+      // If the field is unsigned and narrower than its access type, only accept non-negative
+      // values. Otherwise -1 would be encoded as the highest value of the field.
+      if (!accessType.isSigned() && field.type().bitWidth() < accessType.bitWidth()) {
+        semPredCondition += localVarAccess + " >= 0 && ";
+      }
 
       semPredCondition += "VADL_fits_in_bit_width(" + localVarAccess + ", " + bitWidth + ") && ";
 
+      var immOperand = getImmOperand(tableGenInstruction, fieldAccess);
       semPredCondition += immOperand.immediateOperand().predicateMethod().lower() + "(";
       semPredCondition +=
           immOperand.immediateOperand().rawDecoderMethod().lower() + "(" + localVarAccess + "))";
