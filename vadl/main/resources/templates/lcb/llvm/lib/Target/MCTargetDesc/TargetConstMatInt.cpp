@@ -30,7 +30,8 @@ namespace llvm::[(${namespace})]MatInt {
     [/]
     [# th:if="${cons.onlyNegative == true}" ]
     if(Val >= [(${cons.lowestValue})] && Val <= [(${cons.highestValue})]) {
-      Res.emplace_back([(${namespace})]::[(${cons.instruction})], uVal);
+      // An only negative sequence negates the value itself, so it expects the absolute value.
+      Res.emplace_back([(${namespace})]::[(${cons.instruction})], -Val);
       return Res;
     }
     [/]
