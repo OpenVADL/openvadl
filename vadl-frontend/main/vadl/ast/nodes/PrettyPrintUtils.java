@@ -101,6 +101,11 @@ public class PrettyPrintUtils {
                                             List<Definition> definitions) {
     Definition previousDefinition = null;
     for (Definition definition : definitions) {
+      // Macro declarations are no longer needed in the expanded source.
+      if (definition instanceof ModelDefinition || definition instanceof ModelTypeDefinition
+          || definition instanceof RecordTypeDefinition) {
+        continue;
+      }
       if (previousDefinition != null && insertSpaceBetweenDefs(previousDefinition, definition)) {
         builder.append("\n");
       }

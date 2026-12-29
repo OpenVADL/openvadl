@@ -36,17 +36,15 @@ public class AstTestUtils {
     verifyPrettifiedAst(ast, new EmptyVirtualFileSystem());
   }
 
-  static void verifyPrettifiedAst(Ast ast, VirtualFileSystem fileSystem) {
-    ModelRemover.removeModels(ast);
-    Ungrouper.ungroup(ast);
+  static String verifyPrettifiedAst(Ast ast, VirtualFileSystem fileSystem) {
     var progPretty = ast.prettyPrintToString();
     var injectedFileSystem = new OverlayVirtualFileSystem(new SingleFileVirtualFileSystem(progPretty,
         ast.filePath), fileSystem);
     var astPretty =
         Assertions.assertDoesNotThrow(() -> Frontend.parseToNameResolvedAst(ast.filePath, injectedFileSystem),
         "Cannot parse prettified input \n" + progPretty);
-    Ungrouper.ungroup(astPretty);
     assertAstEquality(astPretty, ast);
+    return progPretty;
   }
 
   static void assertAstEquality(Ast actual, Ast expected) {

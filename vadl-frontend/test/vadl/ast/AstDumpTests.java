@@ -60,7 +60,6 @@ public class AstDumpTests {
 
   private void assertDumpEquality(Path vadlPath, Path expectedDumpPath) throws IOException {
     var ast = VadlParser.parse(vadlPath.toAbsolutePath());
-    ModelRemover.removeModels(ast);
     Ungrouper.ungroup(ast);
     //verifyPrettifiedAst(ast);
 

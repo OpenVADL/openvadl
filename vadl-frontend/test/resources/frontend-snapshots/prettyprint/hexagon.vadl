@@ -1747,14 +1747,14 @@ processor CPU implements QDSP6 with ABI =
 //
 //    [operation : ALU32]
 //    instruction TransferImmLow : TransferImmHalfFormat = {
-//      R(x5) := R(x5) & 0xFFFF0000 | immU as UInt<32>
+//      R(x5) := (R(x5) & 0xFFFF0000) | immU as UInt<32>
 //    }
 //    encoding TransferImmLow = {iclass = 0b0111, rs = 0b0, majop = 0b001, minop = 0b1}
 //    assembly TransferImmLow = ("", AsmR(x5), ".L", " = ", ("#", sdec(immU)))
 //
 //    [operation : ALU32]
 //    instruction TransferImmHigh : TransferImmHalfFormat = {
-//      R(x5) := R(x5) & 0x0000FFFF | immU as UInt<32> << 16
+//      R(x5) := (R(x5) & 0x0000FFFF) | (immU as UInt<32> << 16)
 //    }
 //    encoding TransferImmHigh = {iclass = 0b0111, rs = 0b0, majop = 0b010, minop = 0b1}
 //    assembly TransferImmHigh = ("", AsmR(x5), ".H", " = ", ("#", sdec(immU)))
@@ -1936,7 +1936,7 @@ processor CPU implements QDSP6 with ABI =
 //
 //    [operation : ALU32_PRED_WRITING]
 //    instruction CmpImmEq : CmpImmFormat = {
-//      let val = toPValue(R(s5) = extendS(immS)) in { }
+//      let val = toPValue((R(s5) = extendS(immS))) in { }
 //    }
 //    encoding CmpImmEq = {op = 0b00, iclass = 0b0111, rs = 0, majop = 0b101, minop = 0b00, neg = 0b0}
 //    assembly CmpImmEq = (AsmP(d2), "=", ("cmp.eq(", AsmR(s5), ",#", sdec(immS), ")"))
@@ -1971,7 +1971,7 @@ processor CPU implements QDSP6 with ABI =
 //
 //    [operation : ALU32_PRED_WRITING]
 //    instruction CmpRegEq : CmpRegFormat = {
-//      let val = toPValue(R(s5) = R(t5)) in { }
+//      let val = toPValue((R(s5) = R(t5))) in { }
 //    }
 //    encoding CmpRegEq = {op = 0b00, iclass = 0b1111, p = 0, majop = 0b010, minop = 0b00, neg = 0b0}
 //    assembly CmpRegEq = (AsmP(d2), "=", ("cmp.eq(", AsmR(s5), ",", AsmR(t5), ")"))
@@ -1985,7 +1985,7 @@ processor CPU implements QDSP6 with ABI =
 //
 //    [operation : ALU32_PRED_WRITING]
 //    instruction CmpRegGt : CmpRegFormat = {
-//      let val = toPValue(R(s5) as SInt > R(t5) as SInt) in { }
+//      let val = toPValue((R(s5) as SInt > R(t5) as SInt)) in { }
 //    }
 //    encoding CmpRegGt = {op = 0b00, iclass = 0b1111, p = 0, majop = 0b010, minop = 0b10, neg = 0b0}
 //    assembly CmpRegGt = (AsmP(d2), "=", ("cmp.gt(", AsmR(s5), ",", AsmR(t5), ")"))
@@ -1999,7 +1999,7 @@ processor CPU implements QDSP6 with ABI =
 //
 //    [operation : ALU32_PRED_WRITING]
 //    instruction CmpRegGtu : CmpRegFormat = {
-//      let val = toPValue(R(s5) as UInt > R(t5) as UInt) in { }
+//      let val = toPValue((R(s5) as UInt > R(t5) as UInt)) in { }
 //    }
 //    encoding CmpRegGtu = {op = 0b00, iclass = 0b1111, p = 0, majop = 0b010, minop = 0b11, neg = 0b0}
 //    assembly CmpRegGtu = (AsmP(d2), "=", ("cmp.gtu(", AsmR(s5), ",", AsmR(t5), ")"))
@@ -2212,7 +2212,7 @@ processor CPU implements QDSP6 with ABI =
 //                P := valLo
 //                C(d5 + 1) := valHi
 //              }
-//            else if d5 + 1 != C_INDEX_PC then {
+//            else if (d5 + 1) != C_INDEX_PC then {
 //                C(d5) := valLo
 //                C(d5 + 1) := valHi
 //              }
@@ -2566,7 +2566,7 @@ processor CPU implements QDSP6 with ABI =
 //      , dispS = scaledImmR2(disp as SWord)
 //      , s5 = if s4 <= 7
 //    then s4 as Index
-//    else s4 as Index + 8
+//    else (s4 as Index + 8)
 //      , d2 = d1 as PredicateIndex
 //      }
 //
@@ -2585,7 +2585,7 @@ processor CPU implements QDSP6 with ABI =
 //      , dispS = scaledImmR2(disp as SWord)
 //      , s5 = if s4 <= 7
 //    then s4 as Index
-//    else s4 as Index + 8
+//    else (s4 as Index + 8)
 //      , d2 = d1 as PredicateIndex
 //      }
 //
@@ -2603,10 +2603,10 @@ processor CPU implements QDSP6 with ABI =
 //      , dispS = scaledImmR2(disp as SWord)
 //      , s5 = if s4 <= 7
 //    then s4 as Index
-//    else s4 as Index + 8
+//    else (s4 as Index + 8)
 //      , t5 = if t4 <= 7
 //    then t4 as Index
-//    else t4 as Index + 8
+//    else (t4 as Index + 8)
 //      , d2 = d1 as PredicateIndex
 //      }
 //
@@ -4032,7 +4032,7 @@ processor CPU implements QDSP6 with ABI =
 //
 //    [operation : XTYPE]
 //    instruction BitSetImm : BitOpImmFormat = {
-//      R(d5) := R(s5) | 1 as Word << imm
+//      R(d5) := R(s5) | (1 as Word << imm)
 //    }
 //    encoding BitSetImm = {iclass = 0b1000, regtype = 0b1100, majop = 0b11, op = 0b00, minop = 0b000}
 //    assembly BitSetImm = (AsmR(d5), " = ", "setbit", "(", AsmR(s5), ",", ("#", sdec(imm)), ")")
@@ -4046,7 +4046,7 @@ processor CPU implements QDSP6 with ABI =
 //
 //    [operation : XTYPE]
 //    instruction BitToggleImm : BitOpImmFormat = {
-//      R(d5) := R(s5) ^ 1 as Word << imm
+//      R(d5) := R(s5) ^ (1 as Word << imm)
 //    }
 //    encoding BitToggleImm = {iclass = 0b1000, regtype = 0b1100, majop = 0b11, op = 0b00, minop = 0b010}
 //    assembly BitToggleImm = (AsmR(d5), " = ", "togglebit", "(", AsmR(s5), ",", ("#", sdec(imm)), ")")
@@ -4244,19 +4244,19 @@ processor CPU implements QDSP6 with ABI =
 //      !a | b
 //
 //    [stop : (let parse = VLIW(VLIW.length - 1).parse in
-//      parse = 0b00 || parse = 0b11)]
-//    [assert : !(VLIW.length >= 2 && (VLIW(0) ∈ JUMP_IMM && VLIW(1) ∈ J))]
-//    [assert : !(VLIW.length >= 2 && (VLIW(0) ∈ JUMP_CMP_NEW && VLIW(1) ∈ J || VLIW(0) ∈ J && VLIW(1) ∈ JUMP_CMP_NEW))]
-//    [assert : !(VLIW.length >= 2 && (VLIW(0) ∈ J && VLIW(1) ∈ JR))]
-//    [assert : !(VLIW.length >= 2 && ((VLIW(0) ∈ J && VLIW(1) ∈ J) && exists in {DEALLOC_RETURN}))]
-//    [assert : implies(VLIW(VLIW.length - 1) ∈ MEMLOCKED_L2FETCH_TRACE, forall j in {ALL} then j = VLIW(VLIW.length - 1) || j ∈ ALU32_XTYPE_NON_FP
+//      ((parse = 0b00) || (parse = 0b11)))]
+//    [assert : !((VLIW.length >= 2) && ((VLIW(0) ∈ JUMP_IMM) && (VLIW(1) ∈ J)))]
+//    [assert : !((VLIW.length >= 2) && (((VLIW(0) ∈ JUMP_CMP_NEW) && (VLIW(1) ∈ J)) || ((VLIW(0) ∈ J) && (VLIW(1) ∈ JUMP_CMP_NEW))))]
+//    [assert : !((VLIW.length >= 2) && ((VLIW(0) ∈ J) && (VLIW(1) ∈ JR)))]
+//    [assert : !((VLIW.length >= 2) && (((VLIW(0) ∈ J) && (VLIW(1) ∈ J)) && exists in {DEALLOC_RETURN}))]
+//    [assert : implies(VLIW(VLIW.length - 1) ∈ MEMLOCKED_L2FETCH_TRACE, forall j in {ALL} then ((j = VLIW(VLIW.length - 1)) || (j ∈ ALU32_XTYPE_NON_FP))
 //  )]
-//    [assert : implies(VLIW(VLIW.length - 1) ∈ CACHE_MAINTENANCE_SPECIAL, VLIW.length = 1 || !(VLIW(VLIW.length - 2) ∈ LD_ST))]
+//    [assert : implies(VLIW(VLIW.length - 1) ∈ CACHE_MAINTENANCE_SPECIAL, (VLIW.length = 1) || !(VLIW(VLIW.length - 2) ∈ LD_ST))]
 //    [assert : !(exists i in {TRANSFER_C_R, TRANSFER_CC_RR} then i.d5 = 8
 //   && exists in {FLOATING_POINT, SATURATING})]
 //    [assert : !((exists i in {TRANSFER_C_R, TRANSFER_CC_RR} then i.d5 = 4
 //   || exists in {TRANSFER_P_R}) && exists in {PRED_WRITING})]
-//    [assert : forall i in {ARITH_CARRY} then !((exists j in {PRED_WRITING} then i != j && j.d2 = i.u2
+//    [assert : forall i in {ARITH_CARRY} then !((exists j in {PRED_WRITING} then (i != j) && (j.d2 = i.u2)
 //   || exists j in {TRANSFER_C_R, TRANSFER_CC_RR} then j.d5 = 4
 //  ) || exists j in {TRANSFER_P_R} then j.d2 = i.u2
 //  )

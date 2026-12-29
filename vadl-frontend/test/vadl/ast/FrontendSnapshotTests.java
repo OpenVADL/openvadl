@@ -87,8 +87,8 @@ public class FrontendSnapshotTests {
       ast = VadlParser.parse(path, new DiskVirtualFileSystem());
       SymbolTable.collectAndResolveNames(ast);
 
-      verifyPrettifiedAst(ast, new DiskVirtualFileSystem());
-      prettyPrint = generatePrettyPrint(input, ast);
+      var verifiedSource = verifyPrettifiedAst(ast, new DiskVirtualFileSystem());
+      prettyPrint = generatePrettyPrint(input, verifiedSource);
 
       TypeChecker.verify(ast);
 
@@ -160,14 +160,14 @@ public class FrontendSnapshotTests {
     return output;
   }
 
-  private String generatePrettyPrint(String input, @Nullable Ast ast) {
+  private String generatePrettyPrint(String input, @Nullable String prettyPrint) {
     if (!includePrettyPrintPattern.matcher(input).find()) {
       return "";
     }
 
     var output = "\n\n\nPretty Print:\n\n";
-    if (ast != null) {
-      output += ast.prettyPrintToString();
+    if (prettyPrint != null) {
+      output += prettyPrint;
     } else {
       output += "Unable to pretty print AST";
     }

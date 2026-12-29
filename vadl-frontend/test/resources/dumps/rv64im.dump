@@ -7,6 +7,8 @@ ImportDefinition
 . : StringLiteral literal: "ArchSize=Arch64" ("ArchSize=Arch64") type: null
 . Module AST
 . : InstructionSetDefinition name: "RV3264I"
+. : ' ModelDefinition name: "ArchSize"
+. : ' ModelDefinition name: "Arch3264"
 . : ' ConstantDefinition name: "Arch32" evaluatedValue: null
 . : ' | IntegerLiteral literal: 32 (32) type: null
 . : ' ConstantDefinition name: "Arch64" evaluatedValue: null
@@ -142,6 +144,7 @@ ImportDefinition
 . : ' | . : Identifier name: "rs2" type: null
 . : ' | . : TypeLiteral type: null
 . : ' | . : ' Identifier name: "UInt" type: null
+. : ' ModelDefinition name: "FtypeModel"
 . : ' FormatDefinition name: "Itype"
 . : ' | TypeLiteral type: null
 . : ' | . Identifier name: "Inst" type: null
@@ -279,6 +282,18 @@ ImportDefinition
 . : ' | . : ' TypeLiteral type: null
 . : ' | . : ' | Identifier name: "SIntR" type: null
 . : ' | . : IntegerLiteral literal: 1 (1) type: null
+. : ' ModelDefinition name: "RtypeInstr"
+. : ' ModelDefinition name: "WtypeInstr"
+. : ' ModelDefinition name: "IShftInstr"
+. : ' ModelDefinition name: "WShftInstr"
+. : ' ModelDefinition name: "ItypeInstr"
+. : ' ModelDefinition name: "WItypInstr"
+. : ' ModelDefinition name: "UtypeInstr"
+. : ' ModelDefinition name: "LtypeInstr"
+. : ' ModelDefinition name: "StypeInstr"
+. : ' ModelDefinition name: "BtypeInstr"
+. : ' ModelDefinition name: "JLinkInstr"
+. : ' ModelDefinition name: "ECallInstr"
 . : ' InstructionDefinition name: "ADD"
 . : ' | Identifier name: "Rtype" type: null
 . : ' | AssignmentStatement
@@ -3828,6 +3843,8 @@ ImportDefinition
 . : ' | BinaryExpr operator: - type: null
 . : ' | . Identifier name: "MLen2" type: null
 . : ' | . IntegerLiteral literal: 1 (1) type: null
+. : ' ModelDefinition name: "MtypeInstr"
+. : ' ModelDefinition name: "DivModInstr"
 . : ' InstructionDefinition name: "MUL"
 . : ' | Identifier name: "Rtype" type: null
 . : ' | AssignmentStatement
