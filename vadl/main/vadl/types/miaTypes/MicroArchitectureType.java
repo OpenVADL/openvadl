@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText : © 2025 TU Wien <vadl@tuwien.ac.at>
+// SPDX-FileCopyrightText : © 2025-2026 TU Wien <vadl@tuwien.ac.at>
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // This program is free software: you can redistribute it and/or modify
@@ -14,9 +14,11 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-package vadl.types;
+package vadl.types.miaTypes;
 
+import java.util.HashMap;
 import javax.annotation.Nullable;
+import vadl.types.Type;
 
 /**
  * Types necessary for the Micro Architecture description.
@@ -63,5 +65,20 @@ public abstract class MicroArchitectureType extends Type {
       reservationStation = new ReservationStationType();
     }
     return reservationStation;
+  }
+
+  private static final HashMap<Type, StageType> stages = new HashMap<>();
+
+  /**
+   * Get the {@link StageType} for the given {code outputType}.
+   *
+   * @param outputType The output type of the stage. This will be returned by
+   *                   calls to {@link StageType#consumedType()} on the
+   *                   returned type.
+   *
+   * @return The matching {@link StageType} instance
+   */
+  public static StageType stage(Type outputType) {
+    return stages.computeIfAbsent(outputType, StageType::new);
   }
 }

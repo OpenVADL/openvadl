@@ -91,11 +91,7 @@ public class MiaInstructionFlowPass extends Pass {
       leaves.add(stage);
 
       stage.behavior().getNodes().forEach(node -> {
-        if (node instanceof ReadStageOutputNode source) {
-          allInstructionFlows.add(new MiaInstructionFlow.StageToStage(
-              source.stage(), stage, new LinkedHashSet<>()
-          ));
-        } else if (node instanceof MiaBuiltInCall consume
+        if (node instanceof MiaBuiltInCall consume
             && (consume.builtIn() == BuiltInTable.CONSUME_ONE_ARG
              || consume.builtIn() == BuiltInTable.CONSUME_TWO_ARG)
         ) {
@@ -103,19 +99,20 @@ public class MiaInstructionFlowPass extends Pass {
 
           final MiaInstructionFlow flow;
 
-          if (source instanceof LogicRef logic) {
-            if (logic.logic() instanceof Logic.ReservationStation rs) {
-              flow = new MiaInstructionFlow.ReservationStationToStage(
-                  rs, stage, new LinkedHashSet<>()
-              );
-            } else {
-              throw new IllegalStateException(
-                  "Expected first argument of `consume` to be a `logic [reservation station]`."
-              );
-            }
+          if (source instanceof LogicRef logicRef
+              && logicRef.logic() instanceof Logic.ReservationStation rs
+          ) {
+            flow = new MiaInstructionFlow.ReservationStationToStage(
+                rs, stage, new LinkedHashSet<>()
+            );
+          } else if (source instanceof ReadStageOutputNode stageRef) {
+            flow = new MiaInstructionFlow.StageToStage(
+                stageRef.stage(), stage, new LinkedHashSet<>()
+            );
           } else {
             throw new IllegalStateException(
-                "Expected first argument to `consume` to reference a logic element."
+                "Expected first argument of `consume` to be a `logic [reservation station]` or a "
+              + "`stage`."
             );
           }
 
@@ -240,7 +237,7 @@ public class MiaInstructionFlowPass extends Pass {
         );
       } else {
         final var err = error("Multiple Initial Stages Found", mia)
-            .description("Found more than one stage that have no inputs.");
+            .description("Found more than one stage that has no inputs.");
 
         for (var root : rootStages) {
           err.locationDescription(root, "Could be this stage");

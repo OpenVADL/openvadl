@@ -37,7 +37,7 @@ import vadl.pass.exception.PassError;
 import vadl.rtl.map.MiaBuiltInCallMatcher;
 import vadl.rtl.map.MiaMapping;
 import vadl.types.BuiltInTable;
-import vadl.types.MicroArchitectureType;
+import vadl.types.miaTypes.MicroArchitectureType;
 import vadl.utils.Pair;
 import vadl.viam.MicroArchitecture;
 import vadl.viam.Specification;
@@ -49,6 +49,7 @@ import vadl.viam.graph.control.AbstractEndNode;
 import vadl.viam.graph.dependency.BuiltInCall;
 import vadl.viam.graph.dependency.ExpressionNode;
 import vadl.viam.graph.dependency.LetNode;
+import vadl.viam.graph.dependency.MiaBuiltInCall;
 import vadl.viam.graph.dependency.ReadStageOutputNode;
 import vadl.viam.graph.dependency.SideEffectNode;
 import vadl.viam.graph.dependency.StageEffectNode;
@@ -133,7 +134,18 @@ public class MiaMappingCreationPass extends Pass {
 
       // load source done sets via stage output reference
       for (Node source : sources) {
-        if (source instanceof ReadStageOutputNode read) {
+        if (source instanceof MiaBuiltInCall builtin
+            && (builtin.builtIn() == BuiltInTable.CONSUME_ONE_ARG
+             || builtin.builtIn() == BuiltInTable.CONSUME_TWO_ARG)
+        ) {
+          if (builtin.builtIn() == BuiltInTable.CONSUME_TWO_ARG) {
+            throw new PassError("`consume` calls with a filter argument are not yet supported");
+          }
+
+          if (!(builtin.arg(0) instanceof ReadStageOutputNode read)) {
+            throw new PassError("`consume` calls with non-stage arguments are not yet supported");
+          }
+
           var prevContext = writeContext.get(read.stage());
           if (prevContext == null || !done.containsKey(prevContext.node())) {
             throw new PassError("Could not load instruction progress at %s in stage %s",
@@ -238,9 +250,21 @@ public class MiaMappingCreationPass extends Pass {
           if (isMap(input)) {
             return mapping.contexts().get(input);
           }
-          if (input instanceof ReadStageOutputNode read) {
+          if (input instanceof MiaBuiltInCall builtin
+              && (builtin.builtIn() == BuiltInTable.CONSUME_ONE_ARG
+               || builtin.builtIn() == BuiltInTable.CONSUME_TWO_ARG)
+          ) {
+            if (builtin.builtIn() == BuiltInTable.CONSUME_TWO_ARG) {
+              throw new PassError("`consume` calls with a filter argument are not yet supported");
+            }
+
+            if (!(builtin.arg(0) instanceof ReadStageOutputNode read)) {
+              throw new PassError("`consume` calls with non-stage arguments are not yet supported");
+            }
+
             return writeContext.get(read.stage());
           }
+
           return null;
         })
         .filter(Objects::nonNull).collect(Collectors.toList());
