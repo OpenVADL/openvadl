@@ -1,0 +1,73 @@
+// INCLUDE-PRETTY-PRINT
+
+instruction set architecture ISA = {
+  register X : Bits<5> -> Bits<32>
+
+  pseudo instruction NOP(symbol: Bits<5>) = {}
+  assembly NOP = (mnemonic)
+}
+
+application binary interface ABI for ISA = {
+  special return instruction = NOP
+  special call instruction = NOP
+  special local address load instruction = NOP
+  special absolute address load instruction = NOP
+
+  alias register a0 = X(0)
+  alias register a1 = X(1)
+
+  stack pointer = X(3)
+  return address = X(4)
+  frame pointer = X(5)
+  return value = a0
+  function argument = a{0..1}
+  caller saved = [a{0..1}, X(2)]
+  callee saved = X(5)
+}
+
+
+//  Reported Diagnostics:
+//
+//  No diagnostics were reported, the input was correctly parsed, typechecked and lowered.
+//
+//
+//  Pretty Print:
+//
+//  instruction set architecture ISA = {
+//    register X: Bits<5> -> Bits<32>
+//
+//    pseudo instruction NOP(symbol : Bits<5>) = {
+//    }
+//
+//    assembly NOP = mnemonic
+//  }
+//
+//  application binary interface ABI for ISA = {
+//    special return instruction = NOP
+//
+//    special call instruction = NOP
+//
+//    special local address load instruction = NOP
+//
+//    special absolute address load instruction = NOP
+//
+//    alias register a0 = X(0)
+//    alias register a1 = X(1)
+//
+//    stack pointer = [X(3)]
+//
+//    return address = [X(4)]
+//
+//    frame pointer = [X(5)]
+//
+//    return value = [a0]
+//
+//    function argument = [a0, a1]
+//
+//    caller saved = [a0, a1, X(2)]
+//
+//    callee saved = [X(5)]
+//  }
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

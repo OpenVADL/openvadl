@@ -64,4 +64,22 @@ public sealed class ExpandedSequenceCallExpr extends Expr permits ExpandedAliasD
 
     action.accept(target);
   }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+
+    ExpandedSequenceCallExpr that = (ExpandedSequenceCallExpr) o;
+    return target.equals(that.target);
+  }
+
+  @Override
+  public int hashCode() {
+    return target.hashCode();
+  }
 }
