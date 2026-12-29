@@ -219,8 +219,7 @@ public class SymbolTable {
    * @param origin of the symbol definition.
    */
   void defineSymbol(String name, Node origin) {
-    if (origin instanceof ModelDefinition || origin instanceof ModelTypeDefinition
-        || origin instanceof RecordTypeDefinition) {
+    if (origin instanceof Definition definition && definition.isMacroDeclaration()) {
       verifyMacroAvailable(name, origin);
       macroSymbols.put(name, origin);
     } else {

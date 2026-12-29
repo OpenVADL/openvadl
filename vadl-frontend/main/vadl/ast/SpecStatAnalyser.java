@@ -165,9 +165,7 @@ public class SpecStatAnalyser extends RecursiveAstVisitor {
   public void beforeTravel(Definition definition) {
     // Special handling for model nodes
     // They don't count as normal nodes
-    if (definition instanceof ModelDefinition
-        || definition instanceof RecordTypeDefinition
-        || definition instanceof ModelTypeDefinition) {
+    if (definition.isMacroDeclaration()) {
       addModelNode(definition);
       return;
     }

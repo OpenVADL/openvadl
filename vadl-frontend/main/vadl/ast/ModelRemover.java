@@ -98,7 +98,7 @@ public class ModelRemover implements DefinitionVisitor<Definition> {
   public static void removeModels(Ast ast) {
     var remover = new ModelRemover();
     ast.withPassTiming("Model Removing", () -> {
-      ast.definitions.removeIf(remover::shouldRemove);
+      ast.definitions.removeIf(Definition::isMacroDeclaration);
       ast.definitions.replaceAll(definition -> definition.accept(remover));
     });
   }
@@ -148,7 +148,7 @@ public class ModelRemover implements DefinitionVisitor<Definition> {
 
   @Override
   public Definition visit(InstructionSetDefinition definition) {
-    definition.definitions.removeIf(this::shouldRemove);
+    definition.definitions.removeIf(Definition::isMacroDeclaration);
     return definition;
   }
 
@@ -310,7 +310,7 @@ public class ModelRemover implements DefinitionVisitor<Definition> {
 
   @Override
   public Definition visit(ProcessorDefinition definition) {
-    definition.definitions.removeIf(this::shouldRemove);
+    definition.definitions.removeIf(Definition::isMacroDeclaration);
     definition.definitions.replaceAll(def -> def.accept(this));
     return definition;
   }
@@ -343,7 +343,7 @@ public class ModelRemover implements DefinitionVisitor<Definition> {
   @Override
   public Definition visit(MicroArchitectureDefinition definition) {
     definition.definitions.replaceAll(def -> def.accept(this));
-    definition.definitions.removeIf(this::shouldRemove);
+    definition.definitions.removeIf(Definition::isMacroDeclaration);
     return definition;
   }
 
@@ -420,11 +420,5 @@ public class ModelRemover implements DefinitionVisitor<Definition> {
   @Override
   public Definition visit(AsmGrammarTypeDefinition definition) {
     return definition;
-  }
-
-  private boolean shouldRemove(Definition definition) {
-    return definition instanceof ModelDefinition
-        || definition instanceof RecordTypeDefinition
-        || definition instanceof ModelTypeDefinition;
   }
 }
