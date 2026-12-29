@@ -101,7 +101,7 @@ public class PrettyPrintUtils {
                                             List<Definition> definitions) {
     Definition previousDefinition = null;
     for (Definition definition : definitions) {
-      // Macro declarations are no longer needed in the expanded source.
+      // Macro definitions don't get printed and therefore don't need a separator.
       if (definition instanceof ModelDefinition || definition instanceof ModelTypeDefinition
           || definition instanceof RecordTypeDefinition) {
         continue;
