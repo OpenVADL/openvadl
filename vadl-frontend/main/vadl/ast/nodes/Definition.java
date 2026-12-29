@@ -36,13 +36,6 @@ public abstract class Definition extends Node {
   @LazyInit
   public List<String> viamId;
 
-  /** Returns whether this definition declares a model or a type used only by macros. */
-  public final boolean isMacroDeclaration() {
-    return this instanceof ModelDefinition
-        || this instanceof ModelTypeDefinition
-        || this instanceof RecordTypeDefinition;
-  }
-
   public Definition withAnnotations(List<AnnotationDefinition> annotations) {
     this.annotations = annotations;
     for (var annotation : annotations) {
