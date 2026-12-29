@@ -101,6 +101,11 @@ public class PrettyPrintUtils {
                                             List<Definition> definitions) {
     Definition previousDefinition = null;
     for (Definition definition : definitions) {
+      // Macro definitions don't get printed and therefore don't need a separator.
+      if (definition instanceof ModelDefinition || definition instanceof ModelTypeDefinition
+          || definition instanceof RecordTypeDefinition) {
+        continue;
+      }
       if (previousDefinition != null && insertSpaceBetweenDefs(previousDefinition, definition)) {
         builder.append("\n");
       }

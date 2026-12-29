@@ -17,6 +17,7 @@ ImportDefinition
 . : ' | InstructionSetDefinition name: "A"
 . : ' | . ConstantDefinition name: "a" evaluatedValue: null
 . : ' | . : IntegerLiteral literal: 1 (1) type: null
+. : ' | ModelDefinition name: "TopLevelModel"
 . : ImportDefinition
 . : ' File
 . : ' | Identifier name: "isa_a" type: null
@@ -26,6 +27,7 @@ ImportDefinition
 . : ' | InstructionSetDefinition name: "A"
 . : ' | . ConstantDefinition name: "a" evaluatedValue: null
 . : ' | . : IntegerLiteral literal: 1 (1) type: null
+. : ' | ModelDefinition name: "TopLevelModel"
 . : ImportDefinition
 . : ' File
 . : ' | Identifier name: "isa_b" type: null
@@ -35,6 +37,7 @@ ImportDefinition
 . : ' | InstructionSetDefinition name: "B"
 . : ' | . ConstantDefinition name: "b" evaluatedValue: null
 . : ' | . : IntegerLiteral literal: 2 (2) type: null
+. : ' | . ModelDefinition name: "ModelInIsa"
 . : InstructionSetDefinition name: "C"
 . : ' ConstantDefinition name: "c" evaluatedValue: null
 . : ' | IntegerLiteral literal: 3 (3) type: null

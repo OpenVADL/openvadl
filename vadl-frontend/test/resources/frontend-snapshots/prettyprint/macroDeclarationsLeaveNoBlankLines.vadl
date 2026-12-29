@@ -1,0 +1,21 @@
+// INCLUDE-PRETTY-PRINT
+
+constant a = 1
+record Arg(x: Ex)
+model-type Getter = (Arg) -> Ex
+model get(arg: Arg): Ex = { $arg.x }
+constant b = $get((2))
+
+
+//  Reported Diagnostics:
+//
+//  No diagnostics were reported, the input was correctly parsed, typechecked and lowered.
+//
+//
+//  Pretty Print:
+//
+//  constant a = 1
+//  constant b = 2
+//
+//
+// Part of the class vadl.ast.FrontendSnapshotTests

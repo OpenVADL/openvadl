@@ -2222,14 +2222,14 @@ model MovNZInstr (i: InstrWithFunct, size: Id): IsaDefs = {
 //          (patSize = 64, immr, imms)))
 //
 //    function isOnesZeros(onesZeros : BitsX) -> Bool =
-//      (let mask = onesZeros - 1 | onesZeros in
+//      (let mask = ((onesZeros - 1) | onesZeros) in
 //        (mask + 1 & mask) = 0)
 //
 //    function imm13EncodeXSize(val : BitsX) -> Bits13 =
 //      (let size = patternSize(val) in
 //        if size = 0
 //        then 0
-//        else (let mask = ~(0 as BitsX) >> 64 - size in
+//        else (let mask = ~(0 as BitsX) >> (64 - size) in
 //            (let imm = val & mask in
 //              if isOnesZeros(imm)
 //              then (let leftRotations = VADL::ctz(imm) as SIntW in
@@ -3115,7 +3115,7 @@ model MovNZInstr (i: InstrWithFunct, size: Id): IsaDefs = {
 //    assembly ADR = ("adr", ' ', XSize(rd), ', ', ' ', sdec(imm21))
 //
 //    instruction ADRP : RelAddressFormat =
-//      X(rd) := (PC >> 12) + offset << 12
+//      X(rd) := ((PC >> 12) + offset) << 12
 //    encoding ADRP = {op = 0b11'0000}
 //    assembly ADRP = ("adrp", ' ', XSize(rd), ', ', ' ', sdec(imm21))
 //
