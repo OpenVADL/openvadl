@@ -161,6 +161,15 @@ public class EmitRegisterInfoCppFilePass extends LcbTemplateRenderingPass {
       }
     }
 
+    // The zero register can also be a property of an alias, for example X31 on AArch64.
+    specification.artificialResources().forEach(alias -> {
+      var constraint = alias.semantics().zeroConstraint();
+      if (constraint != null) {
+        reserved.add(new ReservedRegister(alias.identifier.simpleName(),
+            constraint.indices().getLast().intValue()));
+      }
+    });
+
     return reserved;
   }
 
