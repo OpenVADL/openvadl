@@ -367,6 +367,14 @@ public class EmitAsmParserCppFilePass extends LcbTemplateRenderingPass {
     }
 
     var field = formatFields.get(0);
+    var fieldWidth = field.type().bitWidth();
+    var type = tableGenImmediate.rawType();
+    // If the field is unsigned and narrower than its access type, restrict the parsed value to the
+    // range of the field. Otherwise -1 would be encoded as the highest value of the field.
+    // An empty range (0, 0) disables the check.
+    var valueRange = !type.isSigned() && fieldWidth < type.bitWidth()
+        ? computeValueRange(fieldWidth, false)
+        : new Pair<>(0L, 0L);
     var fieldOperand = new ParsedImmediateOperand(
         field.simpleName(),
         true,
@@ -375,9 +383,9 @@ public class EmitAsmParserCppFilePass extends LcbTemplateRenderingPass {
         operandName,
         tableGenImmediate.rawDecoderMethod().lower(),
         formatFields.stream().map(x -> "opImm64").collect(Collectors.joining(", ")),
-        field.type().bitWidth(),
-        0,
-        0
+        fieldWidth,
+        valueRange.left(),
+        valueRange.right()
     );
     result.add(fieldOperand);
 
