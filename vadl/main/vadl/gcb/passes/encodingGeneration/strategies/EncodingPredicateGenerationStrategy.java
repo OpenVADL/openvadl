@@ -16,8 +16,8 @@
 
 package vadl.gcb.passes.encodingGeneration.strategies;
 
-import java.math.BigInteger;
 import vadl.gcb.passes.GenerateValueRangeImmediatePass;
+import vadl.types.BitsType;
 import vadl.types.BuiltInTable;
 import vadl.types.Type;
 import vadl.utils.GraphUtils;
@@ -30,6 +30,7 @@ import vadl.viam.graph.Graph;
 import vadl.viam.graph.control.ReturnNode;
 import vadl.viam.graph.control.StartNode;
 import vadl.viam.graph.dependency.ConstantNode;
+import vadl.viam.graph.dependency.ExpressionNode;
 import vadl.viam.graph.dependency.FieldAccessRefNode;
 
 /**
@@ -89,33 +90,35 @@ public interface EncodingPredicateGenerationStrategy {
     var trueCase = new ConstantNode(Constant.Value.fromBoolean(true));
     var falseCase = new ConstantNode(Constant.Value.fromBoolean(false));
 
-    var fieldRef = fieldAccess.fieldRefs().getFirst();
-
     var paramNode = new FieldAccessRefNode(fieldAccess, fieldAccess.type());
-
-    var lowestValue = new ConstantNode(Constant.Value.fromInteger(
-        BigInteger.valueOf(
-            GenerateValueRangeImmediatePass.lowestPossibleValue(fieldRef.type().toBitsType(),
-                true)),
-        Type.signedInt(64)));
-    var highestValue = new ConstantNode(Constant.Value.fromInteger(
-        BigInteger.valueOf(
-            GenerateValueRangeImmediatePass.highestPossibleValue(fieldRef.type().toBitsType(),
-                true)),
-        Type.signedInt(64)));
-
-    var lowestExpr =
-        GraphUtils.binaryOp(BuiltInTable.SGEQ, paramNode, lowestValue);
-    var highestExpr =
-        GraphUtils.binaryOp(BuiltInTable.SLEQ, paramNode, highestValue);
-
     var conditional =
-        GraphUtils.select(GraphUtils.and(lowestExpr, highestExpr), trueCase, falseCase);
+        GraphUtils.select(isInRange(fieldAccess, 0, paramNode), trueCase, falseCase);
     var returnNode = new ReturnNode(conditional);
     var startNode = new StartNode(returnNode);
     var behavior = new Graph("Generated predicate of " + fieldAccess.simpleName());
     behavior.addWithInputs(returnNode);
     behavior.add(startNode);
     setPredicate(instruction, fieldAccess, behavior);
+  }
+
+  /**
+   * Returns the check whether the immediate {@code param} is in the range of the field, shifted
+   * left by {@code shiftBits}. The type of the field access determines whether the range is signed.
+   */
+  default ExpressionNode isInRange(Format.FieldAccess fieldAccess,
+                                   int shiftBits,
+                                   FieldAccessRefNode param) {
+    var fieldType = fieldAccess.fieldRefs().getFirst().type().toBitsType();
+    var type = fieldAccess.accessFunction().returnType().asDataType();
+    var rangeType = BitsType.bits(fieldType.bitWidth() + shiftBits);
+    var isSigned = type.isSigned();
+    var minValue = new ConstantNode(Constant.Value.of(
+        GenerateValueRangeImmediatePass.lowestPossibleValue(rangeType, isSigned), type));
+    var maxValue = new ConstantNode(Constant.Value.of(
+        GenerateValueRangeImmediatePass.highestPossibleValue(rangeType, isSigned), type));
+
+    return GraphUtils.and(
+        GraphUtils.binaryOp(isSigned ? BuiltInTable.SGEQ : BuiltInTable.UGEQ, param, minValue),
+        GraphUtils.binaryOp(isSigned ? BuiltInTable.SLEQ : BuiltInTable.ULEQ, param, maxValue));
   }
 }

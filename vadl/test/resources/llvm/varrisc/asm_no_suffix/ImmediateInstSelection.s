@@ -115,17 +115,17 @@ BEQ r1, r2, -1025
 
 
 
-LDB r1, 1023 (r2)
+LDB r1, 2047 (r2)
 # CHECK: <MCInst #{{[0-9]+}} LDB
 # CHECK-NEXT: <MCOperand Reg:3>
 # CHECK-NEXT: <MCOperand Reg:4>
-# CHECK-NEXT: <MCOperand Imm:1023>>
+# CHECK-NEXT: <MCOperand Imm:2047>>
 
-LDB r1, 1024 (r2)
+LDB r1, 2048 (r2)
 # CHECK: <MCInst #{{[0-9]+}} LDB_L
 # CHECK-NEXT: <MCOperand Reg:3>
 # CHECK-NEXT: <MCOperand Reg:4>
-# CHECK-NEXT: <MCOperand Imm:1024>>
+# CHECK-NEXT: <MCOperand Imm:2048>>
 
 # operand of LBD is unsigned, therefore -1 is 4294967295
 # and LDB_L is selected

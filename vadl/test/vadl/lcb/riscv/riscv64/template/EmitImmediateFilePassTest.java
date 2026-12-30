@@ -289,25 +289,25 @@ public class EmitImmediateFilePassTest extends AbstractLcbTest {
         
         
         static bool RV3264Base_Btype_immS_predicate(uint64_t immS) {
-           return (VADL_and(VADL_equ(VADL_and(immS, 64, ((int64_t) 0x1 ), 64), 64, ((uint64_t) 0x0 ), 64), 1, VADL_and(VADL_sleq(immS, 64, ((int64_t) 0xfff ), 64), 1, VADL_sgeq(immS, 64, ((int64_t) 0xfffffffffffff000 ), 64), 1), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
+           return (VADL_and(VADL_equ(VADL_and(immS, 64, ((int64_t) 0x1 ), 64), 64, ((uint64_t) 0x0 ), 64), 1, VADL_and(VADL_sgeq(immS, 64, ((int64_t) 0xfffffffffffff000 ), 64), 1, VADL_sleq(immS, 64, ((int64_t) 0xfff ), 64), 1), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
         }
         static bool RV3264Base_Ftype_shamt_predicate(uint64_t shamt) {
-           return (VADL_and(VADL_sgeq(shamt, 6, ((int64_t) 0xffffffffffffffe0 ), 64), 1, VADL_sleq(shamt, 6, ((int64_t) 0x1f ), 64), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
+           return (VADL_and(VADL_ugeq(shamt, 6, ((uint8_t) 0x0 ), 6), 1, VADL_uleq(shamt, 6, ((uint8_t) 0x3f ), 6), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
         }
         static bool RV3264Base_Itype_immS_predicate(uint64_t immS) {
            return (VADL_and(VADL_sgeq(immS, 64, ((int64_t) 0xfffffffffffff800 ), 64), 1, VADL_sleq(immS, 64, ((int64_t) 0x7ff ), 64), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
         }
         static bool RV3264Base_Jtype_immS_predicate(uint64_t immS) {
-           return (VADL_and(VADL_equ(VADL_and(immS, 64, ((int64_t) 0x1 ), 64), 64, ((uint64_t) 0x0 ), 64), 1, VADL_and(VADL_sleq(immS, 64, ((int64_t) 0xfffff ), 64), 1, VADL_sgeq(immS, 64, ((int64_t) 0xfffffffffff00000 ), 64), 1), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
+           return (VADL_and(VADL_equ(VADL_and(immS, 64, ((int64_t) 0x1 ), 64), 64, ((uint64_t) 0x0 ), 64), 1, VADL_and(VADL_sgeq(immS, 64, ((int64_t) 0xfffffffffff00000 ), 64), 1, VADL_sleq(immS, 64, ((int64_t) 0xfffff ), 64), 1), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
         }
         static bool RV3264Base_Rtype_shamt_predicate(uint64_t shamt) {
-           return (VADL_and(VADL_sgeq(shamt, 5, ((int64_t) 0xfffffffffffffff0 ), 64), 1, VADL_sleq(shamt, 5, ((int64_t) 0xf ), 64), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
+           return (VADL_and(VADL_ugeq(shamt, 5, ((uint8_t) 0x0 ), 5), 1, VADL_uleq(shamt, 5, ((uint8_t) 0x1f ), 5), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
         }
         static bool RV3264Base_Stype_immS_predicate(uint64_t immS) {
            return (VADL_and(VADL_sgeq(immS, 64, ((int64_t) 0xfffffffffffff800 ), 64), 1, VADL_sleq(immS, 64, ((int64_t) 0x7ff ), 64), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
         }
         static bool RV3264Base_Utype_immUp_predicate(uint64_t immUp) {
-           return (VADL_and(VADL_equ(VADL_and(immUp, 64, ((int64_t) 0x800 ), 64), 64, ((uint64_t) 0x0 ), 64), 1, VADL_and(VADL_sleq(immUp, 64, ((int64_t) 0x7fffffff ), 64), 1, VADL_sgeq(immUp, 64, ((int64_t) 0xffffffff80000000 ), 64), 1), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
+           return (VADL_and(VADL_equ(VADL_and(immUp, 64, ((int64_t) 0xfff ), 64), 64, ((uint64_t) 0x0 ), 64), 1, VADL_and(VADL_sgeq(immUp, 64, ((int64_t) 0xffffffff80000000 ), 64), 1, VADL_sleq(immUp, 64, ((int64_t) 0x7fffffff ), 64), 1), 1) ? ((bool) 0x1 ): ((bool) 0x0 ));
         }
               
         
